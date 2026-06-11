@@ -67,13 +67,13 @@ window.addEventListener('resize', () => { resize(); initParticles(); });
 
 function downloadCV(e) {
   e.preventDefault();
-  fetch('CV_Paul_Vandewalle_.pdf')
+  fetch('Paul-Vandewalle-CV.pdf')
     .then(res => res.blob())
     .then(blob => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'CV_Paul_Vandewalle.pdf';
+      a.download = 'Paul-Vandewalle-CV.pdf';
       a.click();
       URL.revokeObjectURL(url);
     });
