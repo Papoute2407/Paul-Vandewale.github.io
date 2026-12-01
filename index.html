@@ -2,494 +2,839 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Paul Vandewalle — full-stack developer student at Zone01 Rouen, currently an apprentice developer, vibe coding with Claude Code. A portfolio you can play.">
-  <meta name="theme-color" content="#0d0b1f">
-  <title>PAUL.EXE — Full-stack developer portfolio</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff4f9a' d='M1 1h2v1h2V1h2v1h1v2H7v1H6v1H5v1H3V6H2V5H1V4H0V2h1z'/%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Paul Vandewalle — full-stack developer student at Zone01 Rouen, apprentice developer, vibe coding with Claude Code. Volume 2: an animated manga portfolio you read page by page.">
+  <meta name="theme-color" content="#141414">
+  <title>PAUL Vol.02 — The animated manga portfolio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1l3.2 6.4 6.6-3-1.8 7 7 2.2-6 4 4.2 6-7.2-.8-.8 7.2-5.2-5-5.2 5-.8-7.2-7.2.8 4.2-6-6-4 7-2.2-1.8-7 6.6 3z' fill='%23e1262d' stroke='%23111' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M14.6 9h3.2l-.6 9h-2zM14.8 20h2.8v2.8h-2.8z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600&display=swap">
-  <!-- heavy manga font, subset to the onomatopoeia only (ドン! グシャ) -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&text=%E3%83%89%E3%83%B3!%E3%82%B0%E3%82%B7%E3%83%A3&display=swap">
-  <link rel="stylesheet" href="index.css">
-  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,700&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rampart+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    document.documentElement.classList.add('js');
+    try {
+      var s = JSON.parse(localStorage.getItem('paul-manga3-save-v1') || '{}');
+      if (s.ink !== 'bw') document.documentElement.setAttribute('data-color', 'on');
+    } catch (e) { /* private mode: defaults */ }
+  </script>
 </head>
 <body>
 
 <a class="skip-link" href="#main">Skip to content</a>
 
-<!-- BOOT SCREEN (JS only, skippable, once per session) -->
-<div id="loader" aria-hidden="true">
-  <div class="loader-box">
-    <p class="loader-jp" lang="ja">ロード中…</p>
-    <p class="loader-title">NOW LOADING</p>
-    <div class="loader-bar"><span></span></div>
-    <p class="loader-tip"><b>TIP</b><span id="loader-tip">Poke the avatar to say hi.</span></p>
-    <p class="loader-skip">click or press any key to skip</p>
+<!-- ============ OPENING (anime OP, once per session, skippable) ============ -->
+<div class="op" id="op" aria-hidden="true">
+  <div class="op-cut op-c1">
+    <svg class="focus op-lines" data-n="150" data-r="0.16"></svg>
+    <p class="op-pres">ZONE01 COMICS <span>presents</span></p>
   </div>
+  <div class="op-cut op-c2">
+    <svg class="focus op-lines2" data-n="120" data-cx="0.62" data-r="0.3"></svg>
+    <div class="op-sil"><span class="clone-art" data-art="bust" data-x="gleam"></span></div>
+    <span class="op-glint"></span>
+    <p class="op-kana" lang="ja">ポール</p>
+  </div>
+  <div class="op-cut op-c3">
+    <span class="op-ring r1"></span><span class="op-ring r2"></span><span class="op-ring r3"></span>
+    <p class="op-title"><i>P</i><i>A</i><i>U</i><i>L</i></p>
+  </div>
+  <div class="op-cut op-c4">
+    <p class="op-role">FULL-STACK DEVELOPER</p>
+    <p class="op-vol">VOL.02 · THE ANIMATED VOLUME</p>
+  </div>
+  <div class="op-flash"></div>
+  <p class="op-skip">click or press any key to skip</p>
 </div>
 
-<canvas id="bg" aria-hidden="true"></canvas>
-<canvas id="fx" aria-hidden="true"></canvas>
+<!-- ============ TRANSITION & EFFECT LAYERS ============ -->
+<div class="fx-splash" id="fx-splash" aria-hidden="true">
+  <svg viewBox="-100 -100 200 200"><path id="splash-path" d="M0 0"/></svg>
+  <p class="fx-splash-txt"><span lang="ja" id="splash-jp">第1話</span></p>
+</div>
+<div class="fx-speed" id="fx-speed" aria-hidden="true"><svg class="focus" data-n="170" data-r="0.14"></svg></div>
+<div class="eyecatch" id="eyecatch" aria-hidden="true">
+  <div class="ec-a"></div>
+  <div class="ec-b"></div>
+  <svg class="focus ec-focus" data-n="110" data-r="0.32"></svg>
+  <div class="ec-art"><span class="clone-art" data-art="head" data-x="gleam"></span></div>
+  <p class="ec-logo">PAUL</p>
+  <p class="ec-sub"><span lang="ja">アイキャッチ</span><b id="ec-ch">CHAPTER 04</b></p>
+</div>
+<div class="crack" id="crack" aria-hidden="true"><svg id="crack-svg"></svg></div>
+<div class="jutsu-fx" id="jutsu-fx" aria-hidden="true">
+  <p class="jfx-txt" lang="ja"><i>口</i><i>寄</i><i>せ</i><i>の</i><i>術</i><i>!!</i></p>
+  <p class="jfx-en">SUMMONING JUTSU</p>
+</div>
+<div class="gomu" id="gomu" aria-hidden="true">
+  <svg class="gomu-svg" id="gomu-svg"><g id="g-cam">
+    <path class="g-wind" id="g-wind" d="M0 0"/>
+    <ellipse class="h-shadow" id="h-shadow" cx="-999" cy="-999" rx="1" ry="1"/>
+    <g class="hat3d" id="hat3d" transform="translate(-999 -999)">
+      <path class="h-under" id="h-under" d="M0 0"/>
+      <path class="h-brim" id="h-brim" d="M0 0"/>
+      <path class="h-brim-weave" id="h-brim-weave" d="M0 0"/>
+      <path class="h-crown" id="h-crown" d="M0 0"/>
+      <path class="h-crown-weave" id="h-crown-weave" d="M0 0"/>
+      <path class="h-band" id="h-band" d="M0 0"/>
+      <path class="h-shine" id="h-shine" d="M0 0"/>
+    </g>
+    <path class="g-trail" id="g-trail" d="M0 0"/>
+    <path class="arm-shape" id="arm-shape" d="M0 0"/>
+    <path class="arm-hl" id="arm-hl" d="M0 0"/>
+    <g class="hand" id="hand" transform="translate(-999 -999)">
+      <path class="hd-fing-ink" id="hd-fing-ink" d="M0 0"/>
+      <path class="hd-palm" d="M-14 -13 C-4 -18 10 -17 16 -11 L17 10 C11 16 -4 17 -14 12 C-19 6 -19 -7 -14 -13 Z"/>
+      <path class="hd-fing-skin" id="hd-fing-skin" d="M0 0"/>
+      <path class="hd-crease" id="hd-crease" d="M0 0"/>
+    </g>
+    <path class="g-burst" id="g-burst" d="M0 0"/>
+  </g></svg>
+  <p class="gomu-txt" id="gomu-txt" lang="ja">ゴムゴムの…</p>
+  <p class="gomu-txt gomu-txt2" id="gomu-txt2" lang="ja">ビュンッ!!</p>
+</div>
+<span class="za-bubble" id="za-bubble" aria-hidden="true"></span>
+<div class="zawarudo" id="zawarudo" aria-hidden="true">
+  <p class="za-txt"><b lang="ja">ザ・ワールド</b><span>THE WORLD!!</span><i lang="ja">時よ止まれ!</i></p>
+  <p class="za-clock"><span lang="ja">チッ</span><b id="za-count">5</b></p>
+  <p class="za-end" lang="ja">そして時は動き出す…</p>
+</div>
+<canvas id="ink" aria-hidden="true"></canvas>
+<div class="impact" id="impact" aria-hidden="true"></div>
+<div class="sfx-layer" id="sfx-layer" aria-hidden="true"></div>
+<div class="clones" id="clones" aria-hidden="true"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
-<!-- HUD -->
+<!-- ============ HUD ============ -->
 <header class="hud">
-  <a href="#top" class="hud-player" aria-label="Back to the title screen">
-    <span class="hud-face" data-sprite="face" aria-hidden="true"></span>
-    <span class="hud-info">
-      <span class="hud-name">PAUL <span class="hud-lv" id="hud-lv-wrap">LV<b id="hud-lv">1</b></span></span>
-      <span class="hud-xp" id="hud-xp" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="hud-xp-fill" id="hud-xp-fill"></span></span>
-    </span>
+  <a href="#top" class="hud-logo" aria-label="Back to the cover">
+    <span class="logo-box">PAUL</span>
+    <span class="logo-vol"><span>VOL.<b>02</b></span><small>animated</small></span>
   </a>
-
-  <nav class="hud-menu" id="hud-menu" aria-label="Main menu">
-    <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-list"><span class="tri"></span><span class="menu-label">MENU</span></button>
-    <ul id="menu-list">
-      <li><a href="#alternance">Quest</a></li>
-      <li><a href="#projets">Projects</a></li>
-      <li><a href="#competences">Stats</a></li>
-      <li><a href="#vibe-coding">Vibe</a></li>
-      <li><a href="#parcours">Story</a></li>
-      <li><a href="#my-school">Guild</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
-  </nav>
-
+  <p class="hud-ch" aria-hidden="true"><span lang="ja" id="hud-jp">表紙</span><b id="hud-en">Cover</b></p>
   <div class="hud-actions">
-    <button class="hud-btn" id="btn-trophy" type="button" aria-label="Achievements" title="Achievements">
-      <span class="ico" data-icon="trophy" aria-hidden="true"></span><span id="hud-ach">0/9</span>
+    <button class="bounty-btn" id="btn-feats" type="button" aria-label="Bounty and feats" title="Bounty &amp; feats">
+      <span class="bounty-lbl">BOUNTY</span>
+      <span class="bounty-val"><i>฿</i><b id="bounty">0</b></span>
+      <span class="bounty-feats" id="feat-count">0/11</span>
     </button>
-    <button class="hud-btn" id="btn-sound" type="button" aria-pressed="false" aria-label="Sound effects" title="Sound effects">
-      <span class="ico" id="sound-ico" data-icon="mute" aria-hidden="true"></span><span class="sound-label" id="sound-label">OFF</span>
+    <button class="hud-btn" id="btn-color" type="button" aria-pressed="false" aria-label="Black and white edition" title="Black &amp; white edition">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-5 0-9 3.6-9 8.2 0 4.4 3.7 7.8 8 7.8 1.4 0 1.8-.9 1.8-1.7 0-1.3-1-1.6-1-2.7 0-1 .8-1.6 1.9-1.6H16c2.8 0 5-1.6 5-4.4C21 5.9 17 3 12 3z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="7.5" cy="10.5" r="1.6" fill="currentColor"/><circle cx="11" cy="7" r="1.6" fill="currentColor"/><circle cx="15.5" cy="7.6" r="1.6" fill="currentColor"/></svg>
+    </button>
+    <button class="hud-btn hud-sound" id="btn-sound" type="button" aria-pressed="false" aria-label="Sound effects" title="Sound effects">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="snd-on" d="M16 8.5c1.2 1 1.8 2.2 1.8 3.5s-.6 2.5-1.8 3.5M18.6 5.8C20.2 7.4 21 9.6 21 12s-.8 4.6-2.4 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="snd-off" d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="hud-btn hud-menu" id="btn-menu" type="button" aria-haspopup="dialog" aria-label="Table of contents">
+      <span lang="ja" aria-hidden="true">目次</span><span class="hm-label" aria-hidden="true">Menu</span>
     </button>
   </div>
 </header>
 
-<main id="main" class="port">
+<nav class="strip" aria-label="Pages">
+  <button class="strip-arrow" id="btn-prev" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></button>
+  <ol class="strip-list" id="strip-list">
+    <li><a href="#top" aria-label="Cover"><span lang="ja">表</span></a></li>
+    <li><a href="#alternance" aria-label="Chapter 1: Main quest"><span>1</span></a></li>
+    <li><a href="#projets" aria-label="Chapter 2: Mission log"><span>2</span></a></li>
+    <li><a href="#competences" aria-label="Chapter 3: Ninja databook"><span>3</span></a></li>
+    <li><a href="#vibe-coding" aria-label="Chapter 4: Secret technique"><span>4</span></a></li>
+    <li><a href="#parcours" aria-label="Chapter 5: Voyage log"><span>5</span></a></li>
+    <li><a href="#my-school" aria-label="Chapter 6: The crew"><span>6</span></a></li>
+    <li><a href="#contact" aria-label="Chapter 7: Wanted, contact"><span>7</span></a></li>
+  </ol>
+  <button class="strip-arrow" id="btn-next" type="button" aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></button>
+</nav>
+<p class="hint" id="hint" aria-hidden="true">Scroll · swipe · <kbd>←</kbd> <kbd>→</kbd> to turn the pages</p>
 
-  <!-- TITLE SCREEN -->
-  <section class="hero" id="top" aria-labelledby="hero-title">
-    <div class="hero-text">
-      <p class="hero-tag"><span class="blink-dot" aria-hidden="true"></span>ZONE01 ROUEN · CLASS OF 2025</p>
+<!-- ============ THE STAGE: one scene = one manga page ============ -->
+<main id="main" class="stage" tabindex="-1">
 
-      <h1 class="hero-title" id="hero-title">
-        <span class="t-small">Welcome to my</span>
-        <span class="t-big t-glitch">FULL-STACK</span>
-        <span class="t-big t-accent">DEVELOPER</span>
-        <span class="t-small">Portfolio</span>
-      </h1>
+  <!-- COVER -->
+  <section class="scene sc-cover" id="top" data-jp="表紙" data-en="Cover" aria-labelledby="cover-title">
+    <div class="sc-in">
+      <div class="cover-grid">
+        <div class="cover-left">
+          <p class="cover-mag dp" style="--dp:5"><span class="mag-badge">NEW</span>ZONE01 ROUEN · CLASS OF 2025</p>
+          <h1 class="cover-title" id="cover-title" aria-label="Paul, full-stack developer">
+            <span class="ct-name kinetic" aria-hidden="true">PAUL</span>
+            <span class="ct-role" aria-hidden="true">Full-stack developer</span>
+          </h1>
+          <p class="ct-sub">Portfolio · animated manga · vol.02</p>
 
-      <div class="dialog window typing" id="dialog" role="button" tabindex="0" aria-label="Talk with Paul: next line">
-        <span class="dialog-name">PAUL</span>
-        <p class="dialog-text" id="dialog-text" aria-hidden="true">First-year student at Zone01 Rouen. I explore different programming languages through various hands-on projects.</p>
-        <span class="dialog-count" id="dialog-count" aria-hidden="true"></span>
-        <span class="dialog-next" aria-hidden="true"></span>
+          <div class="bubble bubble-hero tail-right typing" id="dialog" role="button" tabindex="0" aria-label="Talk with Paul: next line">
+            <p class="dialog-text" id="dialog-text" aria-hidden="true">First-year student at Zone01 Rouen. I explore different programming languages through various hands-on projects.</p>
+            <span class="dialog-count" id="dialog-count" aria-hidden="true"></span>
+            <span class="dialog-next" aria-hidden="true"></span>
+          </div>
+          <p class="sr-only" id="dialog-sr" aria-live="polite">First-year student at Zone01 Rouen. I explore different programming languages through various hands-on projects.</p>
+
+          <div class="cover-cta">
+            <a href="#alternance" class="btn btn-ink" id="btn-start">Start reading <span class="arr" aria-hidden="true">▶</span></a>
+            <a href="#contact" class="btn btn-paper">Contact me</a>
+          </div>
+          <p class="cover-hint">Poke Paul · open <b lang="ja">目次</b> (top right) to jump anywhere</p>
+        </div>
+
+        <div class="cover-right">
+          <div class="pnl cover-pnl cut-l2"><div class="pi">
+            <svg class="focus" data-n="140" data-cx="0.55" data-cy="0.4" data-r="0.2" aria-hidden="true"></svg>
+          </div></div>
+          <div class="hero-wrap dp" style="--dp:16">
+            <svg class="aura" id="aura" viewBox="0 0 320 400" aria-hidden="true" focusable="false"></svg>
+            <svg class="bolts" id="bolts" viewBox="0 0 320 400" aria-hidden="true" focusable="false"><path class="bolt-ink" d="M0 0"/><path class="bolt-paper" d="M0 0"/></svg>
+            <button class="hero-char" id="hero-char" type="button" aria-label="Poke Paul">
+<svg class="paul-art" viewBox="0 0 320 400" aria-hidden="true" focusable="false" data-x="default">
+            <defs>
+              <pattern id="tone-a" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect class="p-paper" width="5" height="5"/><circle class="p-ink" cx="2.5" cy="2.5" r="1.05"/></pattern>
+              <pattern id="tone-b" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect class="p-paper" width="6" height="6"/><circle class="p-ink" cx="3" cy="3" r="1.55"/></pattern>
+              <pattern id="tone-h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)"><rect class="p-paper" width="5" height="5"/><rect class="p-ink" width="1.7" height="5"/></pattern>
+              <clipPath id="clip-el"><path d="M121 172 Q134 165 148 169 Q147 178 142 180 Q133 182 124 179 Z"/></clipPath>
+              <clipPath id="clip-er"><path d="M199 172 Q186 165 172 169 Q173 178 178 180 Q187 182 196 179 Z"/></clipPath>
+              <clipPath id="clip-lens"><rect x="111" y="155" width="44" height="33" rx="7"/><rect x="165" y="155" width="44" height="33" rx="7"/></clipPath>
+            </defs>
+
+            <g class="pa-tails">
+              <path class="pa-band-c s-ink" fill="url(#tone-h)" d="M214 115 C244 108 264 128 303 108 L307 122 C271 145 244 128 214 133 Z"/>
+              <path class="pa-band-c s-ink t2" fill="url(#tone-h)" d="M214 123 C238 134 256 153 291 155 L288 168 C250 169 232 149 212 138 Z"/>
+            </g>
+
+            <g class="pa-body">
+              <path class="pa-sweater f-ink s-ink" d="M28 400 L40 332 C50 302 90 288 130 282 Q160 298 190 282 C230 288 270 302 280 332 L292 400 Z"/>
+              <path class="pa-fold" d="M56 324 Q74 304 104 294 M84 340 Q94 364 90 394 M236 340 Q226 364 230 394"/>
+              <circle class="pa-patch s-ink" cx="98" cy="358" r="15"/>
+              <text class="pa-badge" x="98" y="363.5" text-anchor="middle">01</text>
+            </g>
+
+            <path class="pa-skin s-ink" d="M140 236 L136 292 Q160 302 184 292 L180 236 Z"/>
+            <path class="pa-shade" fill="url(#tone-a)" d="M138 244 Q160 268 182 244 L182 262 Q160 280 137 264 Z"/>
+            <path class="pa-sweater f-ink s-ink" d="M126 280 Q160 302 194 280 L199 291 Q160 316 121 291 Z"/>
+            <path class="pa-fold" d="M124 286 Q160 309 196 286"/>
+
+            <path class="pa-hairl s-ink" fill="url(#tone-a)" d="M100 168 C94 142 95 114 106 96 L98 90 L114 88 C122 76 134 68 146 66 L146 59 L156 62 L163 55 L171 62 L184 59 L184 67 C196 70 206 78 212 88 L226 88 L216 98 C226 114 226 142 220 168 Z"/>
+
+            <path class="pa-skin s-ink" d="M108 154 C94 146 90 170 96 182 C100 190 106 192 110 188 Z"/>
+            <path class="s-ink thin" d="M102 164 Q98 172 104 180"/>
+            <path class="pa-skin s-ink" d="M212 154 C226 146 230 170 224 182 C220 190 214 192 210 188 Z"/>
+            <path class="s-ink thin" d="M218 164 Q222 172 216 180"/>
+
+            <path class="pa-skin s-ink" d="M106 124 C100 174 106 214 126 236 C138 250 150 257 160 257 C170 257 182 250 194 236 C214 214 220 174 214 124 Z"/>
+            <path class="pa-shade" fill="url(#tone-a)" d="M214 162 C212 198 203 220 188 238 L176 248 C192 226 204 200 207 162 Z"/>
+            <path class="pa-shade" fill="url(#tone-a)" d="M110 133 L210 133 L209 140 Q160 134 111 140 Z"/>
+
+            <path class="pa-band s-ink" fill="url(#tone-h)" d="M104 112 Q160 100 216 112 L216 136 Q160 124 104 136 Z"/>
+            <path class="pa-plate s-ink" d="M126 106 Q160 99 194 106 L194 131 Q160 124 126 131 Z"/>
+            <path class="s-ink thin" d="M131 110.5 Q160 104.5 189 110.5"/>
+            <g class="f-ink"><circle cx="132" cy="113" r="1.8"/><circle cx="188" cy="113" r="1.8"/><circle cx="132" cy="126" r="1.8"/><circle cx="188" cy="126" r="1.8"/></g>
+            <path class="pa-code" d="M147 111 L140 118 L147 125 M156.5 126.5 L163.5 109 M173 111 L180 118 L173 125"/>
+
+            <path class="pa-hairl s-ink" fill="url(#tone-a)" d="M108 110 C110 96 118 86 130 80 L128 90 L142 84 L142 94 L156 88 L158 98 L172 90 L174 100 L188 92 L188 102 L202 96 C206 100 210 104 212 110 Q160 104 108 110 Z"/>
+            <g class="pa-strands"><path d="M118 92 L124 100 M140 72 L145 84 M163 64 L163 78 M185 70 L180 82 M205 92 L198 100 M102 120 L104 146 M218 120 L216 146"/></g>
+            <g class="pa-shine"><path d="M126 80 Q140 72 152 72"/><path d="M176 70 Q190 72 200 82"/></g>
+
+            <g class="pa-brows f-ink"><path d="M115 147 Q132 139 152 144 L151 149 Q132 145 117 151 Z"/><path d="M205 147 Q188 139 168 144 L169 149 Q188 145 203 151 Z"/></g>
+
+            <g class="x-default pa-eyes">
+              <path class="pa-white" d="M121 172 Q134 165 148 169 Q147 178 142 180 Q133 182 124 179 Z"/>
+              <g clip-path="url(#clip-el)"><g class="pa-iris"><circle class="pa-irisc s-ink thin2" fill="url(#tone-a)" cx="135" cy="174" r="7.2"/><circle class="f-ink" cx="135" cy="174" r="3.2"/><circle class="pa-white" cx="137.5" cy="171" r="2.3"/><circle class="pa-white" cx="132.5" cy="176.5" r="1.2"/></g></g>
+              <path class="s-ink lash" d="M118 172 Q133 161 151 168"/>
+              <path class="s-ink thin" d="M126 181 Q135 185 145 181"/>
+              <path class="pa-white" d="M199 172 Q186 165 172 169 Q173 178 178 180 Q187 182 196 179 Z"/>
+              <g clip-path="url(#clip-er)"><g class="pa-iris"><circle class="pa-irisc s-ink thin2" fill="url(#tone-a)" cx="185" cy="174" r="7.2"/><circle class="f-ink" cx="185" cy="174" r="3.2"/><circle class="pa-white" cx="187.5" cy="171" r="2.3"/><circle class="pa-white" cx="182.5" cy="176.5" r="1.2"/></g></g>
+              <path class="s-ink lash" d="M202 172 Q187 161 169 168"/>
+              <path class="s-ink thin" d="M194 181 Q185 185 175 181"/>
+            </g>
+            <g class="x-shock">
+              <circle class="pa-white s-ink" cx="135" cy="172" r="10"/><circle class="f-ink" cx="135" cy="172" r="2.4"/>
+              <circle class="pa-white s-ink" cx="185" cy="172" r="10"/><circle class="f-ink" cx="185" cy="172" r="2.4"/>
+            </g>
+            <g class="x-happy">
+              <path class="s-ink lash" d="M122 177 Q135 164 148 176"/>
+              <path class="s-ink lash" d="M172 176 Q185 164 198 177"/>
+            </g>
+
+            <g class="x-gleam">
+              <rect class="pa-white" x="111" y="155" width="44" height="33" rx="7"/>
+              <rect class="pa-white" x="165" y="155" width="44" height="33" rx="7"/>
+              <path class="pa-gleam-line" d="M120 186 L136 157 M128 186 L140 164 M174 186 L190 157 M182 186 L194 164"/>
+            </g>
+            <g clip-path="url(#clip-lens)"><path class="pa-sweep" d="M96 200 L126 150 L138 150 L108 200 Z"/></g>
+            <g class="pa-glasses">
+              <rect x="111" y="155" width="44" height="33" rx="7"/>
+              <rect x="165" y="155" width="44" height="33" rx="7"/>
+              <path d="M155 166 Q160 161 165 166 M111 162 L99 158 M209 162 L221 158"/>
+            </g>
+            <path class="pa-glare" d="M146 159 L140 168 M151 160 L147 166 M200 159 L194 168 M205 160 L201 166"/>
+            <path class="x-gleam pa-spark" d="M214 136 L218 146 L228 150 L218 154 L214 164 L210 154 L200 150 L210 146 Z"/>
+
+            <path class="s-ink thin" d="M163 190 L158 204 Q162 207 167 204"/>
+
+            <path class="pa-beard s-ink thin2" fill="url(#tone-b)" d="M148 234 Q160 238 172 234 L177 248 Q171 264 160 267 Q149 264 143 248 Z"/>
+            <path class="pa-beard-h" d="M153 246 L155 256 M160 248 L160 260 M167 246 L165 256"/>
+            <path class="pa-beard" fill="url(#tone-b)" d="M148 215 Q154 210 160 211.5 Q166 210 172 215 Q166 213 160 214.5 Q154 213 148 215 Z"/>
+
+            <path class="x-calm pa-mouth" d="M148 222 Q160 227 173 221"/>
+            <path class="x-calm s-ink thin" d="M155 229 Q160 231 165 229"/>
+            <path class="x-shock f-ink" d="M150 225 a10 11 0 1 0 20 0 a10 11 0 1 0 -20 0 Z"/>
+            <path class="x-happy f-ink" d="M142 216 Q160 244 180 214 Q160 224 142 216 Z"/>
+
+            <g class="x-happy pa-blush"><path d="M117 201 L122 194 M124 202 L129 195 M131 203 L136 196 M184 203 L189 196 M191 202 L196 195 M198 201 L203 194"/></g>
+            <path class="x-shock pa-white s-ink" d="M224 132 Q234 148 227 157 Q216 154 224 132 Z"/>
+          </svg>
+            </button>
+          </div>
+          <span class="sfx sfx-don dp" style="--dp:28" lang="ja" aria-hidden="true">ドン!</span>
+          <div class="shout" id="shout" role="status" aria-live="polite"><svg class="burst" aria-hidden="true"></svg><p class="shout-text" id="shout-text"></p></div>
+        </div>
       </div>
-      <p class="sr-only" id="dialog-sr" aria-live="polite">First-year student at Zone01 Rouen. I explore different programming languages through various hands-on projects.</p>
-
-      <div class="hero-cta">
-        <a href="#alternance" class="btn btn-primary" id="btn-start"><span class="tri" aria-hidden="true"></span>Press start</a>
-        <a href="#contact" class="btn btn-ghost">Contact me</a>
-      </div>
-      <p class="hero-hint">Click the dialogue box · poke the avatar · find the secret code</p>
     </div>
-
-    <div class="hero-stage">
-      <div class="speedlines" aria-hidden="true"></div>
-      <span class="onoma" aria-hidden="true" lang="ja">ドン!</span>
-      <p class="speech" id="speech" role="status"></p>
-      <button class="avatar" id="avatar" type="button" aria-label="Poke Paul's avatar">
-        <span class="avatar-sprite" data-sprite="avatar"></span>
-      </button>
-      <span class="avatar-shadow" aria-hidden="true"></span>
-      <p class="avatar-plate"><span>P1</span>PAUL<small>Apprentice dev · LV <b class="lv-mirror">1</b></small></p>
-    </div>
-
-    <a href="#alternance" class="scroll-hint">SCROLL <span class="tri down" aria-hidden="true"></span></a>
   </section>
 
-  <!-- MAIN QUEST — APPRENTICESHIP -->
-  <section id="alternance" aria-labelledby="quest-title">
-    <h2 class="sec-title reveal"><span class="sec-num">01</span><span class="sec-name">Main quest</span><span class="sec-jp" lang="ja">メインクエスト</span></h2>
+  <!-- CHAPTER 1 — MAIN QUEST -->
+  <section class="scene" id="alternance" data-jp="第1話" data-en="Main quest" data-in="flip" aria-labelledby="t1">
+    <div class="sc-in">
+      <header class="sc-head"><span class="sc-no" lang="ja">第1話</span><h2 class="sc-title kinetic" id="t1">Main quest</h2><span class="sc-jp" lang="ja" aria-hidden="true">メインクエスト</span></header>
+      <div class="grid g-quest">
+        <div class="pnl cut-r q-main" style="--i:0"><div class="pi">
+          <p class="caption caption-ink">Rouen, right now. A quest is in progress…</p>
+          <p class="hanko"><span class="hanko-dot" aria-hidden="true"></span>In apprenticeship · contact open</p>
+          <p class="quest-giver">Status: <b>apprentice developer</b></p>
+          <h3 class="pnl-title">Currently in apprenticeship</h3>
+          <p class="quest-text">Developer student at Zone01 Rouen, I am <strong>currently doing my apprenticeship</strong> as a developer, building internal tools for the team (see the S-rank missions in chapter 2). My contact stays open: collaborations, projects, future opportunities, or simply a chat about tech.</p>
+        </div></div>
 
-    <div class="quest window reveal">
-      <span class="quest-ribbon">Quest in progress</span>
-      <span class="quest-mark" aria-hidden="true">!</span>
+        <div class="pnl cut-l q-face" style="--i:1" aria-hidden="true"><div class="pi">
+          <svg class="focus" data-n="90" data-cx="0.5" data-cy="0.5" data-r="0.34"></svg>
+          <span class="clone-art dp" style="--dp:8" data-art="head"></span>
+          <span class="sfx sfx-kiri" lang="ja">キリッ</span>
+          <p class="bubble bubble-sm tail-down q-say">My contact stays open!</p>
+        </div></div>
 
-      <div class="quest-head">
-        <p class="badge-live"><span class="badge-dot" aria-hidden="true"></span>In apprenticeship · contact open</p>
-        <p class="quest-giver">Status: <b>apprentice developer</b></p>
-      </div>
+        <div class="pnl q-eyes" style="--i:2" aria-hidden="true"><div class="pi">
+          <span class="speed-h"></span>
+          <span class="clone-art" data-art="eyes"></span>
+          <span class="sfx sfx-eyes" lang="ja">ギラッ</span>
+        </div></div>
 
-      <h3 class="quest-title" id="quest-title">Currently in apprenticeship</h3>
-      <p class="quest-text">Developer student at Zone01 Rouen, I am <strong>currently doing my apprenticeship</strong> as a developer, building internal tools for the team (see the guild contracts in the quest log). My contact stays open: collaborations, projects, future opportunities, or simply a chat about tech.</p>
+        <div class="pnl cut-r2 q-details" style="--i:3"><div class="pi">
+          <p class="caption">Quest details</p>
+          <dl class="quest-details">
+            <div><dt>Degree</dt><dd>Application Developer Designer — Bachelor's level (Zone01)</dd></div>
+            <div><dt>Location</dt><dd>Rouen &amp; surroundings, remote possible</dd></div>
+            <div><dt>Stack</dt><dd>Go, HTML/CSS, JavaScript, Python, Linux</dd></div>
+          </dl>
+        </div></div>
 
-      <dl class="quest-details">
-        <div><dt>Degree</dt><dd>Application Developer Designer — Bachelor's level (Zone01)</dd></div>
-        <div><dt>Location</dt><dd>Rouen &amp; surroundings, remote possible</dd></div>
-        <div><dt>Stack</dt><dd>Go, HTML/CSS, JavaScript, Python, Linux</dd></div>
-      </dl>
-
-      <p class="objectives-title">OBJECTIVES</p>
-      <ul class="objectives">
-        <li data-obj="cv">Download the resume</li>
-        <li data-obj="contact">Get in touch</li>
-        <li data-obj="recruit">Keep Paul in mind for what's next <small>(this one is up to you)</small></li>
-      </ul>
-
-      <div class="quest-cta">
-        <a href="Paul-Vandewalle-CV.pdf" class="btn btn-primary" id="btn-cv" download>
-          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M21 15v6H3v-6"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Download my resume
-        </a>
-        <a href="#contact" class="btn btn-ghost">Contact</a>
+        <div class="pnl cut-l2 q-obj" style="--i:4"><div class="pi">
+          <p class="caption">Objectives</p>
+          <ul class="objectives">
+            <li data-obj="cv">Download the resume</li>
+            <li data-obj="contact">Get in touch</li>
+            <li data-obj="recruit">Keep Paul in mind for what's next <small>(this one is up to you)</small></li>
+          </ul>
+          <div class="quest-cta">
+            <a href="Paul-Vandewalle-CV.pdf" class="btn btn-red btn-sm" id="btn-cv" download>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" aria-hidden="true"><path d="M21 15v6H3v-6"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download my resume
+            </a>
+            <a href="#contact" class="btn btn-paper btn-sm">Contact</a>
+          </div>
+        </div></div>
       </div>
     </div>
   </section>
 
-  <!-- QUEST LOG — PROJECTS -->
-  <section id="projets" aria-labelledby="projects-title">
-    <h2 class="sec-title reveal" id="projects-title"><span class="sec-num">02</span><span class="sec-name">Quest log</span><span class="sec-jp" lang="ja">クエスト</span></h2>
+  <!-- CHAPTER 2 — PROJECTS -->
+  <section class="scene" id="projets" data-jp="第2話" data-en="Mission log" data-in="shatter" aria-labelledby="t2">
+    <div class="sc-in">
+      <header class="sc-head"><span class="sc-no" lang="ja">第2話</span><h2 class="sc-title kinetic" id="t2">Mission log</h2><span class="sc-jp" lang="ja" aria-hidden="true">任務</span></header>
+      <div class="grid g-missions">
 
-    <!-- APPRENTICESHIP PROJECTS (names and company kept confidential) -->
-    <div class="quest-group reveal">
-      <h3 class="group-title"><span class="group-badge">★ PRO</span>Guild contracts · apprenticeship<span class="sec-jp" lang="ja">依頼</span></h3>
-      <p class="group-sub">Internal tools built during my apprenticeship. App and company names stay confidential, and the code is private.</p>
-    </div>
-
-    <div class="projects-grid">
-      <div class="qcard-wrap reveal">
-        <article class="qcard window rarity-legendary">
-          <span class="shine" aria-hidden="true"></span>
-          <div class="qcard-art art-doc" aria-hidden="true">
-            <span class="stamp">RELEASED</span>
-            <div class="doc-page"><i class="d-title"></i><i></i><i class="short"></i><i class="d-h2"></i><i></i><i></i><i class="short"></i></div>
-            <span class="doc-out docx">DOCX</span>
-            <span class="doc-out pdf">PDF</span>
-          </div>
-          <div class="qcard-body">
-            <div class="qcard-top"><span class="tag">Desktop app</span><span class="rarity-label">★★★★★ LEGENDARY</span></div>
-            <h4>Technical document builder</h4>
-            <p>A Windows desktop app where the team writes its technical documents in a structured editor, with reusable content blocks and a live preview. It can take over the content of existing Word or PDF files, recognises which company layout they follow, checks spelling, and exports print-ready Word and PDF files. Everything stays on the computer: no document ever leaves the workstation.</p>
-            <p class="utility"><b>UTILITY</b>No more manual formatting in Word: every document follows the house style automatically, from the first page to the table of contents.</p>
-            <ul class="loot" aria-label="Technologies"><li>Electron</li><li>React</li><li>TypeScript</li><li>SQLite</li><li>Typst</li></ul>
-            <div class="qcard-meta"><span>WINDOWS · AUTO-UPDATES</span><span>PRIVATE CODE</span></div>
+        <article class="pnl mission cut-r" style="--i:0" data-focus>
+          <div class="pi">
+            <div class="m-art art-doc" aria-hidden="true">
+              <span class="stamp">RELEASED</span>
+              <div class="doc-page"><i class="d-title"></i><i></i><i class="short"></i><i class="d-h2"></i><i></i><i></i><i class="short"></i></div>
+              <span class="doc-out docx">DOCX</span>
+              <span class="doc-out pdf">PDF</span>
+              <span class="sfx sfx-sm sfx-pon" lang="ja">ポン!</span>
+            </div>
+            <div class="m-sum">
+              <p class="m-top"><span class="rank-chip rank-s" aria-hidden="true">S</span><span class="m-rank">S-rank · pro</span><span class="tag">Desktop app</span></p>
+              <h3 class="m-title">Technical document builder</h3>
+              <button class="m-more" type="button">Read the mission <span aria-hidden="true">▸</span></button>
+            </div>
+            <div class="detail">
+              <p class="d-rank">S-RANK MISSION · apprenticeship contract · names stay confidential</p>
+              <p>A Windows desktop app where the team writes its technical documents in a structured editor, with reusable content blocks and a live preview. It can take over the content of existing Word or PDF files, recognises which company layout they follow, checks spelling, and exports print-ready Word and PDF files. Everything stays on the computer: no document ever leaves the workstation.</p>
+              <p class="utility"><b>UTILITY</b>No more manual formatting in Word: every document follows the house style automatically, from the first page to the table of contents.</p>
+              <ul class="techs" aria-label="Technologies"><li>Electron</li><li>React</li><li>TypeScript</li><li>SQLite</li><li>Typst</li></ul>
+              <p class="m-meta"><span>WINDOWS · AUTO-UPDATES</span><span>PRIVATE CODE</span></p>
+            </div>
           </div>
         </article>
-      </div>
 
-      <div class="qcard-wrap reveal">
-        <article class="qcard window rarity-legendary">
-          <span class="shine" aria-hidden="true"></span>
-          <div class="qcard-art art-scope" aria-hidden="true">
-            <span class="stamp stamp-live">OPERATIONAL</span>
-            <div class="scope"><span class="scope-sweep"></span><i class="scope-blip b1"></i><i class="scope-blip b2"></i><i class="scope-blip b3"></i></div>
-            <span class="scope-label">SCANNING…</span>
-          </div>
-          <div class="qcard-body">
-            <div class="qcard-top"><span class="tag">Automation</span><span class="rarity-label">★★★★★ LEGENDARY</span></div>
-            <h4>Public tender watch</h4>
-            <p>Twice a day, it reads the newly published public tenders from official open data and filters them on the company's criteria (activity, budget, location, keywords). Ambiguous notices are set aside for a human check instead of being guessed. A local interface then lists the opportunities and suggests the most relevant partners to contact for each one, with an email draft to review, never sent automatically.</p>
-            <p class="utility"><b>UTILITY</b>No more daily manual searching: the right opportunities arrive on their own, with the right contacts ready to approach.</p>
-            <ul class="loot" aria-label="Technologies"><li>Python</li><li>SQLite</li><li>Open data</li><li>HTML/CSS/JS</li></ul>
-            <div class="qcard-meta"><span>WINDOWS · SCHEDULED</span><span>PRIVATE CODE</span></div>
+        <article class="pnl mission cut-lr" style="--i:1" data-focus>
+          <div class="pi">
+            <div class="m-art art-scope" aria-hidden="true">
+              <span class="stamp">OPERATIONAL</span>
+              <div class="scope"><span class="scope-sweep"></span><i class="scope-blip b1"></i><i class="scope-blip b2"></i><i class="scope-blip b3"></i></div>
+              <span class="sfx sfx-sm sfx-jii" lang="ja">ジーッ</span>
+            </div>
+            <div class="m-sum">
+              <p class="m-top"><span class="rank-chip rank-s" aria-hidden="true">S</span><span class="m-rank">S-rank · pro</span><span class="tag">Automation</span></p>
+              <h3 class="m-title">Public tender watch</h3>
+              <button class="m-more" type="button">Read the mission <span aria-hidden="true">▸</span></button>
+            </div>
+            <div class="detail">
+              <p class="d-rank">S-RANK MISSION · apprenticeship contract · names stay confidential</p>
+              <p>Twice a day, it reads the newly published public tenders from official open data and filters them on the company's criteria (activity, budget, location, keywords). Ambiguous notices are set aside for a human check instead of being guessed. A local interface then lists the opportunities and suggests the most relevant partners to contact for each one, with an email draft to review, never sent automatically.</p>
+              <p class="utility"><b>UTILITY</b>No more daily manual searching: the right opportunities arrive on their own, with the right contacts ready to approach.</p>
+              <ul class="techs" aria-label="Technologies"><li>Python</li><li>SQLite</li><li>Open data</li><li>HTML/CSS/JS</li></ul>
+              <p class="m-meta"><span>WINDOWS · SCHEDULED</span><span>PRIVATE CODE</span></p>
+            </div>
           </div>
         </article>
-      </div>
 
-      <div class="qcard-wrap reveal">
-        <article class="qcard window rarity-legendary">
-          <span class="shine" aria-hidden="true"></span>
-          <div class="qcard-art art-mail" aria-hidden="true">
-            <span class="stamp stamp-beta">BETA</span>
-            <div class="kcol" data-label="INBOX"><i class="env"></i><i class="env c2"></i><i class="env fly"></i></div>
-            <div class="kcol" data-label="TO DO"><i class="env c3"></i></div>
-            <div class="kcol" data-label="DONE"></div>
-          </div>
-          <div class="qcard-body">
-            <div class="qcard-top"><span class="tag">Web app</span><span class="rarity-label">★★★★★ LEGENDARY</span></div>
-            <h4>Mailbox control center</h4>
-            <p>A web app on top of Outlook / Microsoft 365 that helps a busy team handle its email: drag-and-drop sorting into categories, automatic rules, custom alerts, a dashboard and advanced search. An AI assistant summarises messages, estimates their priority and drafts replies, but the final decision always stays with the user.</p>
-            <p class="utility"><b>UTILITY</b>Less time sorting email, nothing important missed, and the user stays in control.</p>
-            <ul class="loot" aria-label="Technologies"><li>Next.js</li><li>TypeScript</li><li>PostgreSQL</li><li>Microsoft Graph</li><li>Claude API</li></ul>
-            <div class="qcard-meta"><span>WEB · IN TESTING</span><span>PRIVATE CODE</span></div>
+        <article class="pnl mission cut-l" style="--i:2" data-focus>
+          <div class="pi">
+            <div class="m-art art-mail" aria-hidden="true">
+              <span class="stamp">BETA</span>
+              <div class="kcol" data-label="INBOX"><i class="env"></i><i class="env"></i></div>
+              <div class="kcol" data-label="TO DO"><i class="env"></i></div>
+              <div class="kcol" data-label="DONE"></div>
+              <i class="env fly"></i>
+            </div>
+            <div class="m-sum">
+              <p class="m-top"><span class="rank-chip rank-s" aria-hidden="true">S</span><span class="m-rank">S-rank · pro</span><span class="tag">Web app</span></p>
+              <h3 class="m-title">Mailbox control center</h3>
+              <button class="m-more" type="button">Read the mission <span aria-hidden="true">▸</span></button>
+            </div>
+            <div class="detail">
+              <p class="d-rank">S-RANK MISSION · apprenticeship contract · names stay confidential</p>
+              <p>A web app on top of Outlook / Microsoft 365 that helps a busy team handle its email: drag-and-drop sorting into categories, automatic rules, custom alerts, a dashboard and advanced search. An AI assistant summarises messages, estimates their priority and drafts replies, but the final decision always stays with the user.</p>
+              <p class="utility"><b>UTILITY</b>Less time sorting email, nothing important missed, and the user stays in control.</p>
+              <ul class="techs" aria-label="Technologies"><li>Next.js</li><li>TypeScript</li><li>PostgreSQL</li><li>Microsoft Graph</li><li>Claude API</li></ul>
+              <p class="m-meta"><span>WEB · IN TESTING</span><span>PRIVATE CODE</span></p>
+            </div>
           </div>
         </article>
-      </div>
-    </div>
 
-    <!-- ZONE01 PROJECTS -->
-    <div class="quest-group reveal">
-      <h3 class="group-title"><span class="group-badge school">Zone01</span>Training quests · school projects<span class="sec-jp" lang="ja">修行</span></h3>
-      <p class="group-sub">Peer-learning projects, mostly in groups, each one reviewed by other students.</p>
-    </div>
-
-    <div class="projects-grid">
-      <div class="qcard-wrap reveal">
-        <article class="qcard window rarity-epic">
-          <span class="shine" aria-hidden="true"></span>
-          <div class="qcard-art art-forum" aria-hidden="true">
-            <span class="stamp">CLEARED</span>
-            <span class="bubble b1">Go or JS for the server?</span>
-            <span class="bubble b2 right">Go! + SQLite for the data</span>
-            <span class="bubble b3"><span class="typing"><i></i><i></i><i></i></span></span>
+        <article class="pnl mission cut-r2" style="--i:3" data-focus>
+          <div class="pi">
+            <div class="m-art art-forum" aria-hidden="true">
+              <span class="stamp">CLEARED</span>
+              <span class="fbub f1">Go or JS for the server?</span>
+              <span class="fbub f2">Go! + SQLite for the data</span>
+              <span class="fbub f3"><span class="typing-dots"><i></i><i></i><i></i></span></span>
+            </div>
+            <div class="m-sum">
+              <p class="m-top"><span class="rank-chip rank-a" aria-hidden="true">A</span><span class="m-rank">A-rank · Zone01</span><span class="tag">Forum</span></p>
+              <h3 class="m-title">First "big project"</h3>
+              <button class="m-more" type="button">Read the mission <span aria-hidden="true">▸</span></button>
+            </div>
+            <div class="detail">
+              <p class="d-rank">A-RANK MISSION · Zone01 school project · squad ×4</p>
+              <p>This was a group project of four that led us to use databases with SQLite, for example, and a lot of Go programming for the server, handlers, and their services...</p>
+              <ul class="techs" aria-label="Technologies"><li>Go</li><li>SQLite</li></ul>
+              <p class="m-meta"><span>SQUAD ×4</span><span>GROUP MISSION</span></p>
+              <div class="m-actions"><a href="https://github.com/Papoute2407/project-forum" class="btn btn-paper btn-sm" target="_blank" rel="noopener">See the repo</a></div>
+            </div>
           </div>
-          <div class="qcard-body">
-            <div class="qcard-top"><span class="tag">Forum</span><span class="rarity-label">★★★★ EPIC</span></div>
-            <h4>First "big project"</h4>
-            <p>This was a group project of four that led us to use databases with SQLite, for example, and a lot of Go programming for the server, handlers, and their services...</p>
-            <ul class="loot" aria-label="Technologies"><li>Go</li><li>SQLite</li></ul>
-            <div class="qcard-meta"><span>PARTY ×4</span><span>GROUP QUEST</span></div>
-            <div class="qcard-actions">
-              <a href="https://github.com/Papoute2407/project-forum" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">See the repo</a>
+        </article>
+
+        <article class="pnl mission cut-lr2" style="--i:4" data-focus>
+          <div class="pi">
+            <div class="m-art art-game" aria-hidden="true">
+              <span class="stamp">CLEARED</span>
+              <canvas class="breakout" width="200" height="120"></canvas>
+            </div>
+            <div class="m-sum">
+              <p class="m-top"><span class="rank-chip rank-b" aria-hidden="true">B</span><span class="m-rank">B-rank · Zone01</span><span class="tag">Arkanoid</span></p>
+              <h3 class="m-title">Web arcade game</h3>
+              <button class="m-more" type="button">Read the mission <span aria-hidden="true">▸</span></button>
+            </div>
+            <div class="detail">
+              <p class="d-rank">B-RANK MISSION · Zone01 school project · squad ×2</p>
+              <p>This was a group project of 2 that led us to exploit js to manipulate the html</p>
+              <ul class="techs" aria-label="Technologies"><li>JavaScript</li><li>HTML</li><li>CSS</li></ul>
+              <p class="m-meta"><span>SQUAD ×2</span><span>CO-OP MISSION</span></p>
+              <div class="m-actions">
+                <a href="https://arkanoid-taupe.vercel.app" class="btn btn-red btn-sm" target="_blank" rel="noopener">Play the game <span class="arr" aria-hidden="true">▶</span></a>
+                <a href="https://github.com/Papoute2407/Arkanoid" class="btn btn-paper btn-sm" target="_blank" rel="noopener">See the repo</a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="pnl mission m-locked cut-l2" style="--i:5" data-focus>
+          <div class="pi">
+            <div class="m-art art-locked" aria-hidden="true">
+              <span class="locked-q">?</span>
+              <span class="sfx gogo" lang="ja"><i>ゴ</i><i>ゴ</i><i>ゴ</i><i>ゴ</i></span>
+            </div>
+            <div class="m-sum">
+              <p class="m-top"><span class="rank-chip rank-q" aria-hidden="true">?</span><span class="m-rank">?-rank</span><span class="tag">???</span></p>
+              <h3 class="m-title">Next mission loading…</h3>
+              <button class="m-more" type="button">Read the mission <span aria-hidden="true">▸</span></button>
+            </div>
+            <div class="detail">
+              <p class="d-rank">?-RANK MISSION · coming soon</p>
+              <p>More missions unlock as I progress through the Zone01 curriculum. Check back soon, or follow along on GitHub.</p>
+              <p class="m-meta"><span>SQUAD ×?</span><span>COMING SOON</span></p>
+              <div class="m-actions"><a href="https://github.com/Papoute2407" class="btn btn-paper btn-sm" target="_blank" rel="noopener">Follow on GitHub</a></div>
             </div>
           </div>
         </article>
       </div>
+      <p class="legend"><b>S-rank</b>: apprenticeship contracts, app and company names confidential, private code. <b>A/B-rank</b>: Zone01 peer-learning projects, each one reviewed by other students. Click a panel to read it.</p>
+    </div>
+  </section>
 
-      <div class="qcard-wrap reveal">
-        <article class="qcard window rarity-rare">
-          <span class="shine" aria-hidden="true"></span>
-          <div class="qcard-art" aria-hidden="true">
-            <span class="stamp">CLEARED</span>
-            <canvas class="breakout" width="200" height="150"></canvas>
+  <!-- CHAPTER 3 — SKILLS -->
+  <section class="scene" id="competences" data-jp="第3話" data-en="Ninja databook" data-in="zoom" aria-labelledby="t3">
+    <div class="sc-in">
+      <header class="sc-head"><span class="sc-no" lang="ja">第3話</span><h2 class="sc-title kinetic" id="t3">Ninja databook</h2><span class="sc-jp" lang="ja" aria-hidden="true">データブック</span></header>
+      <div class="grid g-data">
+        <div class="pnl cut-r d-id" style="--i:0"><div class="pi">
+          <span class="data-seal" lang="ja" aria-hidden="true">忍</span>
+          <p class="caption caption-ink">Ninja registration · file 01</p>
+          <div class="id-row">
+            <div class="id-photo" aria-hidden="true"><span class="clone-art" data-art="head"></span></div>
+            <dl class="id-fields">
+              <div><dt>Name</dt><dd>PAUL</dd></div>
+              <div><dt>Class</dt><dd>Apprentice developer</dd></div>
+              <div><dt>Guild</dt><dd>Zone01 Rouen</dd></div>
+              <div><dt>Rank</dt><dd>Genin <small>(training hard)</small></dd></div>
+            </dl>
           </div>
-          <div class="qcard-body">
-            <div class="qcard-top"><span class="tag">Arkanoid</span><span class="rarity-label">★★★ RARE</span></div>
-            <h4>Web arcade game</h4>
-            <p>This was a group project of 2 that led us to exploit js to manipulate the html</p>
-            <ul class="loot" aria-label="Technologies"><li>JavaScript</li><li>HTML</li><li>CSS</li></ul>
-            <div class="qcard-meta"><span>PARTY ×2</span><span>CO-OP QUEST</span></div>
-            <div class="qcard-actions">
-              <a href="https://arkanoid-taupe.vercel.app" class="btn btn-primary btn-sm" target="_blank" rel="noopener"><span class="tri" aria-hidden="true"></span>Play the game</a>
-              <a href="https://github.com/Papoute2407/Arkanoid" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">See the repo</a>
+          <p class="nindo"><b>Nindō · ninja way</b>“Never give up on a bug, and never push without a review. That’s my ninja way!”</p>
+        </div></div>
+
+        <div class="pnl cut-lr d-radar" style="--i:1"><div class="pi">
+          <p class="caption">Ability chart</p>
+          <div class="radar" aria-hidden="true"><svg id="radar" viewBox="-175 -132 350 255"></svg></div>
+          <div class="scouter" id="scouter">
+            <button class="btn btn-ink btn-sm" id="btn-scan" type="button">Scan power level</button>
+            <p class="scouter-out" id="scouter-out" role="status" aria-live="polite"></p>
+            <div class="scouter-lens" aria-hidden="true"><span class="lens-cross"></span><b id="scouter-num">0</b></div>
+          </div>
+        </div></div>
+
+        <div class="pnl cut-l d-stats" style="--i:2"><div class="pi">
+          <p class="caption">Stats</p>
+          <ul class="stat-list" aria-label="Skills">
+            <li class="stat" data-short="HTML/CSS" style="--v:60"><span class="stat-name">HTML / CSS</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">60<small>/100</small></span></li>
+            <li class="stat" data-short="JS" style="--v:25"><span class="stat-name">JavaScript</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">25<small>/100</small></span></li>
+            <li class="stat" data-short="Algo" style="--v:45"><span class="stat-name">Algorithms</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">45<small>/100</small></span></li>
+            <li class="stat" data-short="Git" style="--v:55"><span class="stat-name">Git</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">55<small>/100</small></span></li>
+            <li class="stat" data-short="Go" style="--v:25"><span class="stat-name">Go</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">25<small>/100</small></span></li>
+            <li class="stat" data-short="Linux" style="--v:40"><span class="stat-name">Linux / bash</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">40<small>/100</small></span></li>
+            <li class="stat" data-short="Python" style="--v:25"><span class="stat-name">Python</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">25<small>/100</small></span></li>
+          </ul>
+          <p class="status-note">▲ Stats grow with every mission cleared.</p>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 4 — VIBE CODING (dark page) -->
+  <section class="scene dark" id="vibe-coding" data-jp="第4話" data-en="Secret technique" data-in="eyecatch" aria-labelledby="t4">
+    <div class="sc-in">
+      <header class="sc-head"><span class="sc-no" lang="ja">第4話</span><h2 class="sc-title kinetic" id="t4">Secret technique</h2><span class="sc-jp" lang="ja" aria-hidden="true">必殺技</span></header>
+      <div class="grid g-jutsu">
+        <div class="pnl j-intro" style="--i:0"><div class="pi">
+          <p class="skill-badge"><span>SKILL UNLOCKED</span>Vibe coding</p>
+          <h3 class="pnl-title">I vibe code with Claude Code</h3>
+          <p class="jutsu-name"><span lang="ja">口寄せの術</span>Summoning jutsu: Claude Code!</p>
+          <p>I know how to vibe code: I describe what I want in plain language, and <strong>Claude Code</strong>, Anthropic's AI coding agent, reads the project, writes the code and runs the checks. My part is to steer it: set the goal and the rules, review what changes, test, and iterate.</p>
+          <p class="skill-meta"><span>TYPE<b>Support</b></span><span>TARGET<b>Any project</b></span><span>PARTNER<b>Claude Code</b></span></p>
+        </div></div>
+
+        <div class="pnl cut-r j-seals" style="--i:1"><div class="pi">
+          <p class="combo-title">COMBO ×4 · hand seals</p>
+          <ol class="combo">
+            <li><span class="seal" lang="ja" aria-hidden="true">亥</span><span class="step"><em>PROMPT <small>· Boar</small></em>Describe the goal in plain words.</span></li>
+            <li><span class="seal" lang="ja" aria-hidden="true">戌</span><span class="step"><em>RULES <small>· Dog</small></em>Set the guardrails: stay in the project folder, no commit or push without me.</span></li>
+            <li><span class="seal" lang="ja" aria-hidden="true">酉</span><span class="step"><em>BUILD <small>· Bird</small></em>Claude Code reads the code, edits the files and tests the result.</span></li>
+            <li><span class="seal" lang="ja" aria-hidden="true">申</span><span class="step"><em>REVIEW <small>· Monkey</small></em>I check what changed, test it myself and iterate.</span></li>
+          </ol>
+          <button class="btn btn-red btn-jutsu" id="btn-summon" type="button">Perform the jutsu <span lang="ja" aria-hidden="true">口寄せ!</span></button>
+        </div></div>
+
+        <div class="pnl cut-l j-stage" id="summon-stage" style="--i:2"><div class="pi">
+          <svg class="focus stage-focus" data-n="80" data-cx="0.5" data-cy="0.66" data-r="0.3" aria-hidden="true"></svg>
+          <p class="stage-empty" aria-hidden="true">The stage is empty…<br>perform the seals!</p>
+          <svg class="seal-circle" viewBox="-110 -34 220 68" aria-hidden="true">
+            <ellipse class="sc-ring" rx="96" ry="24" pathLength="100"/>
+            <ellipse class="sc-ring sc-inner" rx="60" ry="14" pathLength="100"/>
+            <g class="sc-rays"><path pathLength="100" d="M0 0 L-104 -6"/><path pathLength="100" d="M0 0 L-90 18"/><path pathLength="100" d="M0 0 L-46 26"/><path pathLength="100" d="M0 0 L0 30"/><path pathLength="100" d="M0 0 L46 26"/><path pathLength="100" d="M0 0 L90 18"/><path pathLength="100" d="M0 0 L104 -6"/><path pathLength="100" d="M0 0 L72 -22"/><path pathLength="100" d="M0 0 L-72 -22"/><path pathLength="100" d="M0 0 L24 -28"/><path pathLength="100" d="M0 0 L-24 -28"/></g>
+            <text class="sc-txt" x="0" y="5" text-anchor="middle" lang="ja">口寄</text>
+          </svg>
+          <div class="smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span class="sfx sfx-poof" lang="ja" aria-hidden="true">ボフン!!</span>
+          <div class="buddy-walker">
+            <p class="buddy-say" id="buddy-say" role="status" aria-live="polite"></p>
+            <button class="buddy" id="buddy" type="button" aria-label="Claude Code's mascot: click to say hi">
+<svg viewBox="0 0 76 50" aria-hidden="true" focusable="false">
+              <g class="bd-legs-a"><rect x="16" y="30" width="6" height="14"/><rect x="26" y="30" width="6" height="14"/><rect x="44" y="30" width="6" height="14"/><rect x="54" y="30" width="6" height="14"/></g>
+              <g class="bd-legs-b"><rect x="19" y="30" width="6" height="14"/><rect x="29" y="30" width="6" height="14"/><rect x="41" y="30" width="6" height="14"/><rect x="51" y="30" width="6" height="14"/></g>
+              <rect class="bd-arm" x="3" y="15" width="10" height="7"/>
+              <rect class="bd-arm bd-arm-r" x="63" y="15" width="10" height="7"/>
+              <rect class="bd-body" x="11" y="4" width="54" height="28" rx="2"/>
+              <g class="bd-eyes"><rect x="22" y="10" width="5" height="9"/><rect x="49" y="10" width="5" height="9"/></g>
+            </svg>
+            </button>
+          </div>
+          <p class="buddy-tag"><span>P2</span>CLAUDE CODE</p>
+        </div></div>
+
+        <div class="pnl j-scroll" style="--i:3"><div class="pi">
+          <div class="scroll" id="term">
+            <span class="rod" aria-hidden="true"></span>
+            <div class="scroll-paper">
+              <p class="term-bar" aria-hidden="true"><span class="term-dots"><i></i><i></i><i></i></span>claude code — ~/portfoliov2</p>
+              <div class="term-body" id="term-body">
+                <span class="tl tl-cmd">$ claude</span>
+                <span class="tl tl-user">&gt; Make a 3rd version from the manga one, but not linear,</span>
+                <span class="tl tl-user">  no stack of blocks. Crazy animations, still manga, very pretty.</span>
+                <span class="tl tl-gap"></span>
+                <span class="tl tl-ai">● One scene per page, a camera that flips, zooms and splashes ink</span>
+                <span class="tl tl-ai">● Anime opening, eyecatch, aura, ink brush, summoning jutsu…</span>
+                <span class="tl tl-ai">● Testing in a headless browser (desktop + mobile)</span>
+                <span class="tl tl-ok">  ✓ 0 JS errors   ✓ no horizontal overflow</span>
+                <span class="tl tl-ai">● Done. Nothing committed, nothing pushed.</span>
+                <span class="tl tl-gap"></span>
+                <span class="tl tl-user">&gt; Who's the little guy on the stage?</span>
+                <span class="tl tl-ai">● Me. You just summoned me.</span>
+              </div>
             </div>
+            <span class="rod" aria-hidden="true"></span>
           </div>
-        </article>
-      </div>
-
-      <div class="qcard-wrap reveal">
-        <article class="qcard window locked">
-          <div class="qcard-art" aria-hidden="true"><span class="locked-q">?</span></div>
-          <div class="qcard-body">
-            <div class="qcard-top"><span class="tag">???</span><span class="rarity-label">LOCKED</span></div>
-            <h4>Next quest loading…</h4>
-            <p>More quests unlock as I progress through the Zone01 curriculum. Check back soon, or follow along on GitHub.</p>
-            <div class="qcard-meta"><span>PARTY ×?</span><span>COMING SOON</span></div>
-            <div class="qcard-actions">
-              <a href="https://github.com/Papoute2407" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Follow on GitHub</a>
-            </div>
+          <div class="term-foot">
+            <button class="btn btn-paper btn-sm" id="term-replay" type="button"><span class="arr" aria-hidden="true">▶</span> Replay session</button>
+            <span class="term-note">Real session, condensed and translated.</span>
           </div>
-        </article>
+        </div></div>
       </div>
     </div>
   </section>
 
-  <!-- STATUS — SKILLS -->
-  <section id="competences" aria-labelledby="stats-title">
-    <h2 class="sec-title reveal" id="stats-title"><span class="sec-num">03</span><span class="sec-name">Status</span><span class="sec-jp" lang="ja">ステータス</span></h2>
-
-    <div class="status window reveal">
-      <div class="status-head">
-        <span>NAME<b>PAUL</b></span>
-        <span>CLASS<b>Apprentice developer</b></span>
-        <span>GUILD<b>Zone01 Rouen</b></span>
-      </div>
-
-      <div class="radar" aria-hidden="true">
-        <svg id="radar" viewBox="-175 -132 350 255"></svg>
-      </div>
-
-      <ul class="stat-list" aria-label="Skills">
-        <li class="stat" data-short="HTML/CSS" style="--v:60;--n:12"><span class="stat-name">HTML / CSS</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">60<small>/100</small></span></li>
-        <li class="stat" data-short="JS" style="--v:25;--n:5"><span class="stat-name">JavaScript</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">25<small>/100</small></span></li>
-        <li class="stat" data-short="Algo" style="--v:45;--n:9"><span class="stat-name">Algorithms</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">45<small>/100</small></span></li>
-        <li class="stat" data-short="Git" style="--v:55;--n:11"><span class="stat-name">Git</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">55<small>/100</small></span></li>
-        <li class="stat" data-short="Go" style="--v:25;--n:5"><span class="stat-name">Go</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">25<small>/100</small></span></li>
-        <li class="stat" data-short="Linux" style="--v:40;--n:8"><span class="stat-name">Linux / bash</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">40<small>/100</small></span></li>
-        <li class="stat" data-short="Python" style="--v:25;--n:5"><span class="stat-name">Python</span><span class="stat-bar" aria-hidden="true"></span><span class="stat-val">25<small>/100</small></span></li>
-      </ul>
-
-      <p class="status-note">▲ Stats grow with every quest cleared.</p>
-    </div>
-  </section>
-
-  <!-- SPECIAL SKILL — VIBE CODING WITH CLAUDE CODE -->
-  <section id="vibe-coding" aria-labelledby="vibe-title">
-    <h2 class="sec-title reveal"><span class="sec-num">04</span><span class="sec-name">Special skill</span><span class="sec-jp" lang="ja">必殺技</span></h2>
-
-    <div class="vibe window reveal">
-      <div class="vibe-info">
-        <p class="skill-badge"><span>SKILL UNLOCKED</span>Vibe coding</p>
-        <h3 id="vibe-title">I vibe code with Claude Code</h3>
-        <p class="vibe-text">I know how to vibe code: I describe what I want in plain language, and <strong>Claude Code</strong>, Anthropic's AI coding agent, reads the project, writes the code and runs the checks. My part is to steer it: set the goal and the rules, review what changes, test, and iterate.</p>
-
-        <p class="skill-meta"><span>TYPE<b>Support</b></span><span>TARGET<b>Any project</b></span><span>PARTNER<b>Claude Code</b></span></p>
-
-        <p class="combo-title">COMBO ×4</p>
-        <ol class="combo">
-          <li><b>1</b><span><em>PROMPT</em>Describe the goal in plain words.</span></li>
-          <li><b>2</b><span><em>RULES</em>Set the guardrails: stay in the project folder, no commit or push without me.</span></li>
-          <li><b>3</b><span><em>BUILD</em>Claude Code reads the code, edits the files and tests the result.</span></li>
-          <li><b>4</b><span><em>REVIEW</em>I check what changed, test it myself and iterate.</span></li>
-        </ol>
-      </div>
-
-      <div class="vibe-side">
-      <div class="term" id="term">
-        <div class="term-bar" aria-hidden="true"><span class="term-dots"><i></i><i></i><i></i></span><span>claude code — ~/portfolio</span></div>
-        <div class="term-body" id="term-body">
-          <span class="tl tl-cmd">$ claude</span>
-          <span class="tl tl-user">&gt; Make my portfolio more interactive and original.</span>
-          <span class="tl tl-user">  Video game or anime/manga art direction.</span>
-          <span class="tl tl-user">  Don't leave the folder. Don't commit. Don't push.</span>
-          <span class="tl tl-gap"></span>
-          <span class="tl tl-ai">● Reading index.html, index.css, index.js</span>
-          <span class="tl tl-ai">● Designing a retro JRPG × manga art direction</span>
-          <span class="tl tl-ai">● Writing the HUD, quests, radar, achievements…</span>
-          <span class="tl tl-ai">● Testing in a headless browser (desktop + mobile)</span>
-          <span class="tl tl-ok">  ✓ 0 JS errors   ✓ no horizontal overflow</span>
-          <span class="tl tl-ai">● Done. Nothing committed, nothing pushed.</span>
-          <span class="tl tl-gap"></span>
-          <span class="tl tl-user">&gt; Add a section explaining that I vibe code with Claude Code.</span>
-          <span class="tl tl-ai">● You're reading it.</span>
-        </div>
-        <div class="term-foot">
-          <button class="btn btn-ghost btn-sm" id="term-replay" type="button"><span class="tri" aria-hidden="true"></span>Replay session</button>
-          <span class="term-note">Real session, condensed: this portfolio was redesigned with Claude Code.</span>
-        </div>
-      </div>
-
-      <!-- Player 2: Claude Code's little pixel mascot -->
-      <div class="buddy-stage" id="buddy-stage">
-        <p class="buddy-tag"><span>P2</span>CLAUDE CODE</p>
-        <div class="buddy-walker">
-          <span class="buddy-say" id="buddy-say" role="status"></span>
-          <button class="buddy" id="buddy" type="button" aria-label="Claude Code's pixel mascot: click to say hi">
-            <span class="buddy-sprite" data-sprite="buddy"></span>
-          </button>
-        </div>
-        <span class="buddy-ground" aria-hidden="true"></span>
-      </div>
+  <!-- CHAPTER 5 — JOURNEY -->
+  <section class="scene" id="parcours" data-jp="第5話" data-en="Voyage log" data-in="splash" aria-labelledby="t5">
+    <div class="sc-in">
+      <header class="sc-head"><span class="sc-no" lang="ja">第5話</span><h2 class="sc-title kinetic" id="t5">Voyage log</h2><span class="sc-jp" lang="ja" aria-hidden="true">航海日誌</span></header>
+      <div class="grid g-voyage">
+        <div class="pnl v-sea" style="--i:0"><div class="pi sea" id="sea">
+          <svg class="sea-bg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+            <g class="sun"><circle cx="1010" cy="178" r="48"/><path class="sun-rays" d="M1010 114 V96 M1010 242 V260 M946 178 H928 M1074 178 H1092 M965 133 L952 120 M1055 223 L1068 236 M965 223 L952 236 M1055 133 L1068 120"/></g>
+            <g class="cloud c1"><path d="M120 200 q20 -40 60 -20 q30 -40 70 0 q40 0 30 30 H110 q-20 -10 10 -10 z"/></g>
+            <g class="cloud c2"><path d="M560 160 q16 -32 48 -16 q24 -32 56 0 q32 0 24 24 H552 q-16 -8 8 -8 z"/></g>
+            <g class="gulls"><path d="M380 230 q10 -10 20 0 q10 -10 20 0 M440 200 q8 -8 16 0 q8 -8 16 0 M760 250 q10 -10 20 0 q10 -10 20 0"/></g>
+            <g class="waves w1"><path d="M-200 300 q50 -18 100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0"/></g>
+            <g class="waves w2"><path d="M-200 420 q60 -22 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0"/></g>
+            <g class="waves w3"><path d="M-200 560 q70 -26 140 0 t140 0 t140 0 t140 0 t140 0 t140 0 t140 0 t140 0 t140 0 t140 0 t140 0"/></g>
+            <g class="waves w4"><path d="M-200 660 q80 -28 160 0 t160 0 t160 0 t160 0 t160 0 t160 0 t160 0 t160 0 t160 0 t160 0"/></g>
+          </svg>
+          <svg class="route" id="route" aria-hidden="true" focusable="false">
+            <path class="route-path" id="route-path" d="M0 0"/>
+            <path class="route-done" id="route-done" d="M0 0"/>
+          </svg>
+              <path class="ship-sail" d="M-2 -40 L-2 -8 L-24 -8 Z"/>
+              <path class="ship-sail" d="M2 -36 L2 -8 L20 -8 Z"/>
+              <path class="ship-mast" d="M0 -46 V-4"/>
+              <path class="ship-flag" d="M0 -46 L12 -42 L0 -38 Z"/>
+              <path class="ship-hull" d="M-28 -6 L28 -6 L20 8 L-20 8 Z"/>
+          <ol class="isles">
+            <li class="isle-item cleared down" style="--x:13;--y:60;--cx:16;--cy:8">
+              <button class="isle" type="button" aria-label="Arc 1: High school diploma"><span>1</span></button>
+              <div class="arc-card">
+                <p class="arc-head"><span class="arc-num">ARC 1</span><span class="arc-date">2025 →</span><span class="arc-status">CLEARED</span></p>
+                <h3>High school diploma</h3>
+                <p>Specialisations in digital science &amp; computer science / mathematics (engineering science as a third option).</p>
+              </div>
+            </li>
+            <li class="isle-item cleared up" style="--x:38;--y:42;--cx:22;--cy:33">
+              <button class="isle" type="button" aria-label="Arc 2: Joined Zone01"><span>2</span></button>
+              <div class="arc-card">
+                <p class="arc-head"><span class="arc-num">ARC 2</span><span class="arc-date">2025</span><span class="arc-status">CLEARED</span></p>
+                <h3>Joined Zone01</h3>
+                <p>Self-taught introduction to development — Go, HTML, CSS, JavaScript.</p>
+              </div>
+            </li>
+            <li class="isle-item current down" style="--x:63;--y:60;--cx:16;--cy:58">
+              <button class="isle" type="button" aria-label="Arc 3: Apprentice developer, now airing"><span>3</span></button>
+              <div class="arc-card">
+                <p class="arc-head"><span class="arc-num">ARC 3</span><span class="arc-date">NOW</span><span class="arc-status">NOW AIRING</span></p>
+                <h3>Apprentice developer</h3>
+                <p>The work-study side of Zone01: I build internal tools for the team, from desktop software to automations and web apps.</p>
+              </div>
+            </li>
+            <li class="isle-item locked up" style="--x:87;--y:40;--cx:22;--cy:83">
+              <button class="isle" type="button" aria-label="Arc 4: next chapter, locked"><span>?</span></button>
+              <div class="arc-card">
+                <p class="arc-head"><span class="arc-num">ARC 4</span><span class="arc-date">???</span><span class="arc-status">LOCKED</span></p>
+                <h3>Next chapter</h3>
+                <p>Not written yet, and my contact stays open. <a href="#contact">Let's talk →</a></p>
+              </div>
+            </li>
+          </ol>
+          <svg class="route ship-layer" id="ship-layer" aria-hidden="true" focusable="false">
+            <g class="ship" id="ship"><g class="ship-in">
+              <path class="ship-sail" d="M-2 -40 L-2 -8 L-24 -8 Z"/>
+              <path class="ship-sail" d="M2 -36 L2 -8 L20 -8 Z"/>
+              <path class="ship-mast" d="M0 -46 V-4"/>
+              <path class="ship-flag" d="M0 -46 L12 -42 L0 -38 Z"/>
+              <path class="ship-hull" d="M-28 -6 L28 -6 L20 8 L-20 8 Z"/>
+              <path class="ship-wave" d="M-36 12 Q-28 7 -20 12 T-4 12 T12 12 T28 12 T44 12"/>
+            </g></g>
+          </svg>
+          <span class="sfx sfx-zaza" lang="ja" aria-hidden="true">ザザーン</span>
+        </div></div>
       </div>
     </div>
   </section>
 
-  <!-- STORY — JOURNEY -->
-  <section id="parcours" aria-labelledby="story-title">
-    <h2 class="sec-title reveal" id="story-title"><span class="sec-num">05</span><span class="sec-name">Story</span><span class="sec-jp" lang="ja">ストーリー</span></h2>
-
-    <ol class="story">
-      <li class="chapter cleared window reveal">
-        <span class="node" aria-hidden="true"><span>1</span></span>
-        <p class="ch-head"><span class="ch-num">CHAPTER 1</span><span class="ch-date">2025 →</span><span class="ch-status">CLEARED</span></p>
-        <h3>High school diploma</h3>
-        <p>Specialisations in digital science &amp; computer science / mathematics (engineering science as a third option).</p>
-      </li>
-      <li class="chapter cleared window reveal">
-        <span class="node" aria-hidden="true"><span>2</span></span>
-        <p class="ch-head"><span class="ch-num">CHAPTER 2</span><span class="ch-date">2025</span><span class="ch-status">CLEARED</span></p>
-        <h3>Joined Zone01</h3>
-        <p>Self-taught introduction to development — Go, HTML, CSS, JavaScript.</p>
-      </li>
-      <li class="chapter current window reveal">
-        <span class="node" aria-hidden="true"><span>3</span></span>
-        <p class="ch-head"><span class="ch-num">CHAPTER 3</span><span class="ch-date">NOW</span><span class="ch-status">NOW PLAYING</span></p>
-        <h3>Apprentice developer</h3>
-        <p>The work-study side of Zone01: I build internal tools for the team, from desktop software to automations and web apps.</p>
-      </li>
-      <li class="chapter locked window reveal">
-        <span class="node" aria-hidden="true"><span>?</span></span>
-        <p class="ch-head"><span class="ch-num">CHAPTER 4</span><span class="ch-date">???</span><span class="ch-status">LOCKED</span></p>
-        <h3>Next chapter</h3>
-        <p>Not written yet, and my contact stays open. <a href="#contact">Let's talk →</a></p>
-      </li>
-    </ol>
-  </section>
-
-  <!-- GUILD — SCHOOL -->
-  <section id="my-school" aria-labelledby="guild-title">
-    <h2 class="sec-title reveal"><span class="sec-num">06</span><span class="sec-name">Guild</span><span class="sec-jp" lang="ja">ギルド</span></h2>
-
-    <div class="guild window reveal">
-      <div class="guild-head">
-        <div class="emblem-wrap" aria-hidden="true"><div class="emblem">01</div></div>
-        <div>
-          <h3 id="guild-title">Zone01 Rouen</h3>
-          <p class="guild-sub">Peer-to-peer training guild · no teachers · no grades</p>
-        </div>
-      </div>
-
-      <p class="guild-lore">Zone01 is a 2 to 3-year work-study program based on peer-to-peer learning (student to student, no teachers, no grades) leading to an Application Developer Designer degree at level 6 (equivalent to a Bachelor's degree). Over 3,200 hours of training, students complete 55 projects — mostly in groups — each reviewed by 5 peers, totalling 250 code audits. The program also includes 4 intensive immersion phases focused on specific languages, ultimately covering 12 different programming languages.</p>
-
-      <div class="guild-stats">
-        <div class="gstat"><b data-count="3200">3,200</b><span>hours of training</span></div>
-        <div class="gstat"><b data-count="55">55</b><span>projects</span></div>
-        <div class="gstat"><b data-count="250">250</b><span>code audits</span></div>
-        <div class="gstat"><b data-count="12">12</b><span>languages</span></div>
+  <!-- CHAPTER 6 — SCHOOL -->
+  <section class="scene" id="my-school" data-jp="第6話" data-en="The crew" data-in="flip" aria-labelledby="guild-title">
+    <div class="sc-in">
+      <header class="sc-head"><span class="sc-no" lang="ja">第6話</span><h2 class="sc-title kinetic">The crew</h2><span class="sc-jp" lang="ja" aria-hidden="true">仲間</span></header>
+      <div class="grid g-crew">
+        <div class="pnl cut-r c-flag" style="--i:0"><div class="pi">
+<svg class="flag" viewBox="0 0 220 150" aria-hidden="true" focusable="false">
+          <path class="flag-pole" d="M14 4 V148"/>
+          <circle class="flag-knob" cx="14" cy="5" r="5"/>
+          <path class="flag-cloth" d="M16 12 C60 2 100 22 140 12 C170 4 192 10 210 14 L210 104 C190 98 170 94 140 102 C100 112 60 92 16 102 Z">
+            <animate attributeName="d" dur="2.4s" repeatCount="indefinite" values="M16 12 C60 2 100 22 140 12 C170 4 192 10 210 14 L210 104 C190 98 170 94 140 102 C100 112 60 92 16 102 Z;M16 12 C56 22 96 2 140 14 C172 22 194 6 210 10 L210 100 C192 108 170 112 140 104 C96 92 56 112 16 102 Z;M16 12 C60 2 100 22 140 12 C170 4 192 10 210 14 L210 104 C190 98 170 94 140 102 C100 112 60 92 16 102 Z"/>
+          </path>
+          <g class="flag-emblem">
+            <rect class="flag-bone" x="64" y="50.5" width="96" height="11" rx="5.5" transform="rotate(28 112 56)"/>
+            <rect class="flag-bone" x="64" y="50.5" width="96" height="11" rx="5.5" transform="rotate(-28 112 56)"/>
+            <circle class="flag-bone" cx="68" cy="33" r="6"/><circle class="flag-bone" cx="156" cy="33" r="6"/><circle class="flag-bone" cx="68" cy="79" r="6"/><circle class="flag-bone" cx="156" cy="79" r="6"/>
+            <circle class="flag-disc" cx="112" cy="56" r="24"/>
+            <text class="flag-01" x="112" y="65" text-anchor="middle">01</text>
+          </g>
+        </svg>
+          <h3 class="crew-name" id="guild-title">Zone01 Rouen</h3>
+          <p class="guild-sub">Peer-to-peer training guild<br>no teachers · no grades</p>
+          <span class="flag-sea" aria-hidden="true"></span>
+        </div></div>
+        <div class="pnl cut-l c-lore" style="--i:1"><div class="pi">
+          <p class="caption caption-ink">Ship's log</p>
+          <p class="guild-lore">Zone01 is a 2 to 3-year work-study program based on peer-to-peer learning (student to student, no teachers, no grades) leading to an Application Developer Designer degree at level 6 (equivalent to a Bachelor's degree). Over 3,200 hours of training, students complete 55 projects — mostly in groups — each reviewed by 5 peers, totalling 250 code audits. The program also includes 4 intensive immersion phases focused on specific languages, ultimately covering 12 different programming languages.</p>
+          <div class="roster" aria-hidden="true">
+            <div class="roster-me"><span class="rs-face"><span class="clone-art" data-art="head"></span></span><b>PAUL</b></div>
+            <span class="rs-arrow"></span>
+            <ul class="roster-peers">
+              <li style="--p:0"><span class="rs-peer"></span><i class="rs-ok">✓</i></li>
+              <li style="--p:1"><span class="rs-peer"></span><i class="rs-ok">✓</i></li>
+              <li style="--p:2"><span class="rs-peer"></span><i class="rs-ok">✓</i></li>
+              <li style="--p:3"><span class="rs-peer"></span><i class="rs-ok">✓</i></li>
+              <li style="--p:4"><span class="rs-peer"></span><i class="rs-ok">✓</i></li>
+            </ul>
+            <p class="bubble bubble-sm tail-down crew-say">Nakama review each other’s code!</p>
+            <p class="roster-cap">1 project = 5 peer reviews</p>
+          </div>
+        </div></div>
+        <div class="pnl c-stats" style="--i:2"><div class="pi">
+          <div class="gstat"><i class="sfx" lang="ja" aria-hidden="true">ドドド</i><b class="odo" data-count="3200">3,200</b><span>hours of training</span></div>
+          <div class="gstat"><i class="sfx" lang="ja" aria-hidden="true">ドン</i><b class="odo" data-count="55">55</b><span>projects</span></div>
+          <div class="gstat"><i class="sfx" lang="ja" aria-hidden="true">バン</i><b class="odo" data-count="250">250</b><span>code audits</span></div>
+          <div class="gstat"><i class="sfx" lang="ja" aria-hidden="true">ズン</i><b class="odo" data-count="12">12</b><span>languages</span></div>
+        </div></div>
       </div>
     </div>
   </section>
 
-  <!-- CONTACT -->
-  <section id="contact" aria-labelledby="contact-title">
-    <h2 class="sec-title reveal"><span class="sec-num">07</span><span class="sec-name">Contact</span><span class="sec-jp" lang="ja">コンタクト</span></h2>
+  <!-- CHAPTER 7 — CONTACT -->
+  <section class="scene" id="contact" data-jp="第7話" data-en="Wanted" data-in="zoom" aria-labelledby="contact-title">
+    <div class="sc-in">
+      <header class="sc-head"><span class="sc-no" lang="ja">第7話</span><h2 class="sc-title kinetic">Wanted: contact</h2><span class="sc-jp" lang="ja" aria-hidden="true">手配書</span></header>
+      <div class="grid g-contact">
+        <div class="pnl cut-r w-wall" style="--i:0"><div class="pi">
+          <div class="wanted" id="wanted">
+            <span class="nail" aria-hidden="true"></span>
+            <p class="w-title">WANTED</p>
+            <div class="w-photo" aria-hidden="true"><span class="clone-art" data-art="bust"></span></div>
+            <p class="w-alive"><s aria-hidden="true">DEAD OR</s> ALIVE</p>
+            <p class="w-name">PAUL VANDEWALLE</p>
+            <p class="w-bounty"><span class="sr-only">Bounty: </span><i aria-hidden="true">฿</i><b id="poster-bounty" class="odo-host">0</b><span aria-hidden="true">-</span></p>
+            <p class="w-rank">Rank: <b id="poster-rank">Rookie</b></p>
+            <p class="w-foot"><span class="w-seal">ZONE01</span>Reward for any lead: an interview, a project or a coffee.</p>
+          </div>
+        </div></div>
 
-    <div class="contact window reveal">
-      <div class="contact-text">
-        <h3 id="contact-title">Let's work together?</h3>
-        <p>I'm currently in apprenticeship, but my contact stays open: collaborations, projects, future opportunities or just a chat about tech.</p>
-        <p class="sub">Want to team up or just say hi? What will you do?</p>
+        <div class="pnl cut-l w-talk" style="--i:1"><div class="pi">
+          <div class="bubble bubble-big tail-left"><h3 id="contact-title">Let’s work together?</h3></div>
+          <p class="contact-p">I'm currently in apprenticeship, but my contact stays open: collaborations, projects, future opportunities or just a chat about tech.</p>
+          <p class="sub">Want to team up or just say hi? What will you do?</p>
+          <ul class="moves">
+            <li><a href="https://github.com/Papoute2407" target="_blank" rel="noopener" data-contact><span class="mv-k" lang="ja" aria-hidden="true">技</span><span class="mv-name">GitHub</span><small>inspect the code</small></a></li>
+            <li><a href="https://www.linkedin.com/in/paul-vandewalle-09b6993b1/" target="_blank" rel="noopener" data-contact><span class="mv-k" lang="ja" aria-hidden="true">縁</span><span class="mv-name">LinkedIn</span><small>connect</small></a></li>
+            <li><a href="mailto:paul.vandewalle2407@gmail.com" data-contact><span class="mv-k" lang="ja" aria-hidden="true">信</span><span class="mv-name">Email</span><small>send a message</small></a></li>
+            <li><a href="Paul-Vandewalle-CV.pdf" download data-cv><span class="mv-k" lang="ja" aria-hidden="true">書</span><span class="mv-name">Resume</span><small>download the CV</small></a></li>
+          </ul>
+        </div></div>
       </div>
-
-      <div class="choice">
-        <p class="choice-q">▼ Choose an action</p>
-        <ul>
-          <li><a href="https://github.com/Papoute2407" target="_blank" rel="noopener">GitHub <small>inspect the code</small></a></li>
-          <li><a href="https://www.linkedin.com/in/paul-vandewalle-09b6993b1/" target="_blank" rel="noopener">LinkedIn <small>connect</small></a></li>
-          <li><a href="mailto:paul.vandewalle2407@gmail.com">Email <small>send a message</small></a></li>
-        </ul>
-      </div>
+      <p class="tbc" aria-hidden="true"><span>To be continued<i lang="ja">次巻へ続く</i></span></p>
     </div>
   </section>
 </main>
 
-<footer class="footer">
-  <div class="continue" id="continue">
-    <p class="continue-q">CONTINUE? <span class="continue-count" id="continue-count" aria-hidden="true">9</span></p>
-    <div class="continue-btns">
-      <button class="btn btn-primary btn-sm" id="continue-yes" type="button">Yes</button>
-      <button class="btn btn-ghost btn-sm" id="continue-no" type="button">No</button>
+<!-- ============ DIALOGS ============ -->
+<dialog class="menu" id="menu" aria-labelledby="menu-title">
+  <div class="menu-in">
+    <header class="menu-head">
+      <h2 id="menu-title"><span lang="ja">目次</span> Table of contents</h2>
+      <button class="x" id="menu-close" type="button" aria-label="Close">✕</button>
+    </header>
+    <ol class="toc" id="toc">
+      <li style="--i:0;--r:-3deg"><a href="#top"><b lang="ja">表紙</b><span class="toc-n">Cover</span><span class="toc-d">The title page</span></a></li>
+      <li style="--i:1;--r:2deg"><a href="#alternance"><b lang="ja">第1話</b><span class="toc-n">Main quest</span><span class="toc-d">Apprenticeship &amp; status</span></a></li>
+      <li style="--i:2;--r:-1.5deg"><a href="#projets"><b lang="ja">第2話</b><span class="toc-n">Mission log</span><span class="toc-d">6 projects, S to ? rank</span></a></li>
+      <li style="--i:3;--r:3deg"><a href="#competences"><b lang="ja">第3話</b><span class="toc-n">Ninja databook</span><span class="toc-d">Skills &amp; power level</span></a></li>
+      <li style="--i:4;--r:-2.5deg"><a href="#vibe-coding"><b lang="ja">第4話</b><span class="toc-n">Secret technique</span><span class="toc-d">Vibe coding with Claude Code</span></a></li>
+      <li style="--i:5;--r:1.5deg"><a href="#parcours"><b lang="ja">第5話</b><span class="toc-n">Voyage log</span><span class="toc-d">My journey so far</span></a></li>
+      <li style="--i:6;--r:-2deg"><a href="#my-school"><b lang="ja">第6話</b><span class="toc-n">The crew</span><span class="toc-d">Zone01 Rouen</span></a></li>
+      <li style="--i:7;--r:2.5deg"><a href="#contact"><b lang="ja">第7話</b><span class="toc-n">Wanted</span><span class="toc-d">Contact me</span></a></li>
+    </ol>
+    <div class="menu-foot">
+      <div class="author-note">
+        <span class="an-face" aria-hidden="true"><span class="clone-art" data-art="head"></span></span>
+        <p><b>Author’s comment</b> Thanks for reading volume 2! Drawn with HTML, CSS &amp; vanilla JS, vibe coded with Claude Code. Volume 3 comes out when arc 4 of my story is written.</p>
+      </div>
+      <form class="secret-form" id="secret-form" autocomplete="off">
+        <label for="secret-in">Whisper a secret word</label>
+        <div class="secret-row">
+          <input id="secret-in" name="secret" type="text" maxlength="32" spellcheck="false" placeholder="…">
+          <button class="btn btn-ink btn-sm" type="submit">Cast</button>
+        </div>
+        <p class="secret-msg" id="secret-msg" role="status" aria-live="polite"></p>
+      </form>
+      <p class="editions" id="editions" hidden>Other editions: <a href="manga/index.html" data-probe>Manga vol.01</a></p>
     </div>
-    <p class="continue-msg" id="continue-msg" role="status"></p>
   </div>
-  <p class="footer-code">Secret code:
-    <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd>
-    <small>On mobile: swipe the arrows, then tap twice.</small>
-  </p>
-  <p class="footer-copy">© Paul Vandewalle · HTML, CSS &amp; vanilla JS, vibe coded with Claude Code — no game engine needed.</p>
-</footer>
-
-<!-- GAME LAYER -->
-<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-
-<div class="levelup" id="levelup" aria-hidden="true">
-  <p class="levelup-txt">LEVEL UP!</p>
-  <p class="levelup-sub"><span lang="ja">レベルアップ</span> · <b>LV <span id="levelup-lv">2</span></b></p>
-</div>
-
-<dialog class="ach-dialog window" id="ach-dialog" aria-labelledby="ach-title">
-  <div class="ach-top">
-    <h2 id="ach-title">Achievements<span lang="ja">実績</span></h2>
-    <button class="hud-btn" id="ach-close" type="button" aria-label="Close">X</button>
-  </div>
-  <div class="ach-progress" aria-hidden="true"><span id="ach-bar"></span></div>
-  <p class="ach-meta" id="ach-meta"></p>
-  <ul class="ach-list" id="ach-list"></ul>
-  <div class="ach-foot"><button class="btn btn-ghost btn-sm" id="ach-reset" type="button">Reset save</button></div>
 </dialog>
 
-<script src="index.js"></script>
+<dialog class="fview" id="fview" aria-labelledby="fv-title">
+  <div class="fv-frame" id="fv-frame">
+    <button class="x fv-close" id="fv-close" type="button" aria-label="Close">✕</button>
+    <div class="fv-body" id="fv-body"></div>
+  </div>
+</dialog>
+
+<dialog class="feats" id="feats" aria-labelledby="feats-title">
+  <div class="feats-top">
+    <h2 id="feats-title">Bounty &amp; feats <span lang="ja">功績</span></h2>
+    <button class="x" id="feats-close" type="button" aria-label="Close">✕</button>
+  </div>
+  <div class="feats-bounty"><span>Current bounty</span><b><i>฿</i><span id="feats-bounty">0</span></b><em id="feats-rank">Rookie</em></div>
+  <div class="feats-progress" aria-hidden="true"><span id="feats-bar"></span></div>
+  <p class="feats-meta" id="feats-meta"></p>
+  <ul class="feats-list" id="feats-list"></ul>
+  <div class="feats-foot"><button class="btn btn-paper btn-sm" id="feats-reset" type="button">Reset save</button></div>
+</dialog>
+
+<script src="script.js"></script>
 </body>
 </html>
