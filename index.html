@@ -100,6 +100,26 @@
   <p class="za-clock"><span lang="ja">チッ</span><b id="za-count">5</b></p>
   <p class="za-end" lang="ja">そして時は動き出す…</p>
 </div>
+<!-- ============ NAP (idle screen: Paul dozes off when nobody moves) ============ -->
+<div class="nap" id="nap" aria-hidden="true">
+  <div class="nap-scene">
+    <div class="nap-pnl">
+      <span class="nap-moon"></span>
+      <span class="nap-star" style="--x:10%;--y:58%;--d:0s"></span>
+      <span class="nap-star" style="--x:86%;--y:12%;--d:-0.8s"></span>
+      <span class="nap-star" style="--x:62%;--y:7%;--d:-1.5s"></span>
+      <span class="nap-star" style="--x:90%;--y:52%;--d:-2.1s"></span>
+      <span class="nap-star" style="--x:6%;--y:86%;--d:-1.1s"></span>
+      <div class="nap-paul"><span class="clone-art" data-art="bust" data-x="sleep"></span></div>
+    </div>
+    <p class="nap-cap"><span lang="ja">数分後…</span>A few minutes later…</p>
+    <div class="nap-dream"><p id="nap-dream">1 bug…</p></div>
+    <p class="nap-z"><i style="--i:0">Z</i><i style="--i:1">Z</i><i style="--i:2">Z</i></p>
+    <p class="sfx nap-sfx" lang="ja">スピー</p>
+    <p class="nap-wake">!?</p>
+  </div>
+  <p class="nap-hint" id="nap-hint">Move the mouse or press any key to wake Paul up</p>
+</div>
 <canvas id="ink" aria-hidden="true"></canvas>
 <div class="impact" id="impact" aria-hidden="true"></div>
 <div class="sfx-layer" id="sfx-layer" aria-hidden="true"></div>
@@ -117,7 +137,7 @@
     <button class="bounty-btn" id="btn-feats" type="button" aria-label="Bounty and feats" title="Bounty &amp; feats">
       <span class="bounty-lbl">BOUNTY</span>
       <span class="bounty-val"><i>฿</i><b id="bounty">0</b></span>
-      <span class="bounty-feats" id="feat-count">0/11</span>
+      <span class="bounty-feats" id="feat-count">0/12</span>
     </button>
     <button class="hud-btn" id="btn-color" type="button" aria-pressed="false" aria-label="Black and white edition" title="Black &amp; white edition">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-5 0-9 3.6-9 8.2 0 4.4 3.7 7.8 8 7.8 1.4 0 1.8-.9 1.8-1.7 0-1.3-1-1.6-1-2.7 0-1 .8-1.6 1.9-1.6H16c2.8 0 5-1.6 5-4.4C21 5.9 17 3 12 3z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="7.5" cy="10.5" r="1.6" fill="currentColor"/><circle cx="11" cy="7" r="1.6" fill="currentColor"/><circle cx="15.5" cy="7.6" r="1.6" fill="currentColor"/></svg>
@@ -252,6 +272,10 @@
               <path class="s-ink lash" d="M122 177 Q135 164 148 176"/>
               <path class="s-ink lash" d="M172 176 Q185 164 198 177"/>
             </g>
+            <g class="x-sleep">
+              <path class="s-ink lash" d="M122 172 Q135 182 148 172"/>
+              <path class="s-ink lash" d="M172 172 Q185 182 198 172"/>
+            </g>
 
             <g class="x-gleam">
               <rect class="pa-white" x="111" y="155" width="44" height="33" rx="7"/>
@@ -277,6 +301,8 @@
             <path class="x-calm s-ink thin" d="M155 229 Q160 231 165 229"/>
             <path class="x-shock f-ink" d="M150 225 a10 11 0 1 0 20 0 a10 11 0 1 0 -20 0 Z"/>
             <path class="x-happy f-ink" d="M142 216 Q160 244 180 214 Q160 224 142 216 Z"/>
+            <path class="x-sleep f-ink" d="M153 224 Q160 218 167 224 Q160 231 153 224 Z"/>
+            <path class="x-sleep pa-white s-ink thin2" d="M165 228 Q169 235 167 240 Q162 237 165 228 Z"/>
 
             <g class="x-happy pa-blush"><path d="M117 201 L122 194 M124 202 L129 195 M131 203 L136 196 M184 203 L189 196 M191 202 L196 195 M198 201 L203 194"/></g>
             <path class="x-shock pa-white s-ink" d="M224 132 Q234 148 227 157 Q216 154 224 132 Z"/>

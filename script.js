@@ -11,6 +11,11 @@
      true:  the buttons download Paul-Vandewalle-CV.pdf again. */
   const CV_DOWNLOAD_ENABLED = false;
 
+  /* Idle screen: after this long with no mouse, keyboard, wheel or touch
+     activity, Paul dozes off over the page until the reader moves again.
+     Long on purpose, so it never interrupts someone who is just reading. */
+  const IDLE_DELAY = 90 * 1000;
+
   const $ =(sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const root = document.documentElement;
@@ -46,6 +51,7 @@
     { id: 'clones',   k: '影', name: 'Shadow Clones', desc: 'Said a certain orange ninja’s catchphrase.',       hint: 'A certain ninja ends his sentences with it, ttebayo. Type it!' },
     { id: 'gomu',     k: '伸', name: 'Straw Hat',     desc: 'Grabbed a straw hat with a rubber arm.',            hint: '“Gomu gomu no…” Type it, no spaces (or whisper it in the 目次 menu).' },
     { id: 'konami',   k: '時', name: 'The World',     desc: 'Stopped time for five seconds.',                    hint: '↑ ↑ ↓ ↓ ← → ← → B A (or whisper “za warudo” in the 目次 menu).' },
+    { id: 'nap',      k: '眠', name: 'Power Nap',     desc: 'Let Paul doze off, then woke him up.',             hint: 'Leave the page alone for a while… (or whisper “oyasumi” in the 目次 menu).' },
   ];
   const FEAT_IDS = FEATS.map((f) => f.id);
   const asSet = (arr, allowed) => new Set((Array.isArray(arr) ? arr : []).filter((x) => allowed.includes(x)));
@@ -354,7 +360,16 @@
       }
     });
   }
-  const renderPoster = () => odometer($('#poster-bounty'), bountyOf(), { base: 0.9, step: 0.08 });
+  /* a big bounty must still fit inside the poster frame: shrink the line if needed */
+  function fitPoster() {
+    const line = $('.w-bounty');
+    if (!line) return;
+    line.style.fontSize = '';
+    const room = line.clientWidth * 0.94;
+    const need = [...line.children].reduce((w, c) => w + (c.classList.contains('sr-only') ? 0 : c.offsetWidth), 0) + 6;
+    if (room > 0 && need > room) line.style.fontSize = `${Math.floor((parseFloat(getComputedStyle(line).fontSize) * room) / need)}px`;
+  }
+  const renderPoster = () => { odometer($('#poster-bounty'), bountyOf(), { base: 0.9, step: 0.08 }); fitPoster(); };
 
   function renderBounty({ animate = true } = {}) {
     const target = bountyOf();
@@ -928,24 +943,67 @@
     };
     resize();
     window.addEventListener('resize', resize);
+    const LIFE = 420; // ms a trail point stays on screen
+    /* Catmull-Rom point between b and c (a and d are their neighbours) */
+    const cr = (a, b, c, d, t) => {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
+    };
+    /* The brush trail is ONE filled shape: a smooth curve through the pointer
+       samples, wide at the cursor and tapering to a point at the tail.
+       (One stroke per segment made dark dots where the round caps overlapped,
+       and straight segments made kinks in the curves.) */
+    const drawTrail = (now) => {
+      const q = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const n = clamp(Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / 3), 1, 12);
+        for (let j = 0; j < n; j++) {
+          const t = j / n;
+          q.push({
+            x: cr(p0.x, p1.x, p2.x, p3.x, t),
+            y: cr(p0.y, p1.y, p2.y, p3.y, t),
+            t: p1.t + (p2.t - p1.t) * t,
+            s: p1.s + (p2.s - p1.s) * t,
+          });
+        }
+      }
+      q.push(pts[pts.length - 1]);
+      const left = [];
+      const right = [];
+      let nx = 0;
+      let ny = 0;
+      let hw = 0;
+      q.forEach((p, i) => {
+        const a = q[Math.max(0, i - 1)];
+        const b = q[Math.min(q.length - 1, i + 1)];
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        if (len > 0.01) { nx = -(b.y - a.y) / len; ny = (b.x - a.x) / len; }
+        const life = clamp(1 - (now - p.t) / LIFE, 0, 1);
+        hw = (life * (1 + 7 * Math.min(1, p.s / 0.75))) / 2;
+        left.push(p.x + nx * hw, p.y + ny * hw);
+        right.push(p.x - nx * hw, p.y - ny * hw);
+      });
+      const head = q[q.length - 1];
+      const ang = Math.atan2(ny, nx);
+      g.beginPath();
+      g.moveTo(left[0], left[1]);
+      for (let i = 2; i < left.length; i += 2) g.lineTo(left[i], left[i + 1]);
+      g.arc(head.x, head.y, hw, ang, ang - Math.PI, true); // round tip at the cursor
+      for (let i = right.length - 2; i >= 0; i -= 2) g.lineTo(right[i], right[i + 1]);
+      g.closePath();
+      g.globalAlpha = 0.85;
+      g.fillStyle = color;
+      g.fill();
+    };
     const frame = (now) => {
       g.clearRect(0, 0, W, H);
-      while (pts.length && now - pts[0].t > 420) pts.shift();
-      g.lineCap = 'round';
-      g.lineJoin = 'round';
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1];
-        const b = pts[i];
-        const life = 1 - (now - b.t) / 420;
-        if (life <= 0) continue;
-        g.strokeStyle = color;
-        g.globalAlpha = 0.85 * life;
-        g.lineWidth = 1 + 7 * life * Math.min(1, b.v / 12);
-        g.beginPath();
-        g.moveTo(a.x, a.y);
-        g.lineTo(b.x, b.y);
-        g.stroke();
-      }
+      while (pts.length && now - pts[0].t > LIFE) pts.shift();
+      if (pts.length > 1) drawTrail(now);
       for (let i = drops.length - 1; i >= 0; i--) {
         const d = drops[i];
         d.life -= 1;
@@ -969,10 +1027,19 @@
     if (finePointer) {
       window.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
-        const last = pts[pts.length - 1];
-        const v = last ? Math.hypot(e.clientX - last.x, e.clientY - last.y) : 0;
-        pts.push({ x: e.clientX, y: e.clientY, t: performance.now(), v });
-        if (pts.length > 40) pts.shift();
+        const now = performance.now();
+        /* every sample since the last frame, not just one per frame: rounder curves */
+        const samples = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+        (samples.length ? samples : [e]).forEach((ev) => {
+          const t = now - Math.max(0, e.timeStamp - ev.timeStamp);
+          const last = pts[pts.length - 1];
+          if (!last) { pts.push({ x: ev.clientX, y: ev.clientY, t, s: 0 }); return; }
+          const d = Math.hypot(ev.clientX - last.x, ev.clientY - last.y);
+          if (d < 2) return;
+          const speed = d / Math.max(4, t - last.t); // px per ms, smoothed below
+          pts.push({ x: ev.clientX, y: ev.clientY, t, s: last.s * 0.6 + speed * 0.4 });
+        });
+        while (pts.length > 120) pts.shift();
         pickColor();
         start();
       }, { passive: true });
@@ -2244,6 +2311,99 @@
     zaBusy = false;
   }
 
+  /* ---------------------------------------------------------
+     NAP — nobody has moved for IDLE_DELAY: Paul dozes off over the
+     page (nose bubble, Zzz, counting bugs instead of sheep) and wakes
+     up with a start at the first mouse move, key, wheel or touch.
+     --------------------------------------------------------- */
+  const nap = (() => {
+    const layer = $('#nap');
+    const art = layer && $('.paul-art', layer);
+    if (!layer || !art) return { sleep() {} };
+    const dream = $('#nap-dream', layer);
+    if (!finePointer) $('#nap-hint', layer).textContent = 'Tap anywhere to wake Paul up';
+    art.insertAdjacentHTML('beforeend',
+      '<g transform="translate(165 205)"><g class="nap-bub"><circle cx="14" cy="8.5" r="16"/><path d="M4.5 1 Q7.5 -5.5 15 -6"/></g>'
+      + '<text class="nap-pang" x="22" y="-4" text-anchor="middle">パチン!</text></g>');
+
+    let mode = 'awake'; // awake → asleep → waking → awake
+    let last = Date.now();
+    let timer = 0;
+    let breaths = 0;
+    let bugs = 0;
+    let px = null;
+    let py = null;
+
+    const busyElsewhere = () => dialogOpen() || frozen || gomuBusy || zaBusy
+      || !!document.querySelector('#op:not(.done)');
+    const arm = (ms) => { clearTimeout(timer); timer = setTimeout(check, ms); };
+    function check() {
+      if (mode !== 'awake') return;
+      const left = IDLE_DELAY - (Date.now() - last);
+      if (left > 200) { arm(left); return; } // the reader moved meanwhile
+      if (busyElsewhere()) { last = Date.now(); arm(IDLE_DELAY); return; }
+      sleep();
+    }
+    function countBug() {
+      bugs++;
+      dream.textContent = `${bugs} bug${bugs === 1 ? '' : 's'}…`;
+      if (bugs > 1) restart(dream, 'tick');
+    }
+    function sleep() {
+      if (mode !== 'awake') return;
+      mode = 'asleep';
+      clearTimeout(timer);
+      art.setAttribute('data-x', 'sleep');
+      bugs = 0;
+      countBug();
+      layer.classList.add('on');
+      if (!reduceMotion) breaths = setInterval(countBug, 3600);
+    }
+    function wake() {
+      mode = 'waking';
+      clearInterval(breaths);
+      art.setAttribute('data-x', 'shock');
+      layer.classList.add('wake');
+      sfx.pop();
+      setTimeout(() => {
+        layer.classList.add('out');
+        setTimeout(() => {
+          layer.classList.remove('on', 'wake', 'out');
+          art.setAttribute('data-x', 'sleep');
+          mode = 'awake';
+          last = Date.now();
+          arm(IDLE_DELAY);
+          unlock('nap'); // once the screen is gone, so the bounty toast is seen
+        }, reduceMotion ? 0 : 400);
+      }, reduceMotion ? 0 : 560);
+    }
+    const stir = () => {
+      last = Date.now();
+      if (mode === 'asleep') wake();
+    };
+
+    /* tiny or synthetic moves (same spot on screen) don't count */
+    window.addEventListener('pointermove', (e) => {
+      const moved = px === null || Math.abs(e.screenX - px) + Math.abs(e.screenY - py) > 2;
+      px = e.screenX;
+      py = e.screenY;
+      if (moved) stir();
+    }, { passive: true });
+    ['pointerdown', 'wheel', 'touchstart'].forEach((type) => window.addEventListener(type, stir, { passive: true }));
+    /* the key that wakes Paul up must not also turn the page or cast a secret */
+    const NAV_KEYS = [' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'];
+    window.addEventListener('keydown', (e) => {
+      const up = mode !== 'awake';
+      stir();
+      if (!up) return;
+      e.stopPropagation();
+      if (NAV_KEYS.includes(e.key)) e.preventDefault();
+    }, true);
+
+    arm(IDLE_DELAY);
+    return { sleep };
+  })();
+
   const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
   let typed = '';
   document.addEventListener('keydown', (e) => {
@@ -2259,6 +2419,7 @@
       if (typed.endsWith('dattebayo')) { typed = ''; shadowClones(); }
       else if (typed.endsWith('gomugomu')) { typed = ''; gomuGomu(); }
       else if (typed.endsWith('zawarudo')) { typed = ''; zaWarudo(); }
+      else if (typed.endsWith('oyasumi')) { typed = ''; nap.sleep(); }
     }
   });
   const secretForm = $('#secret-form');
@@ -2273,6 +2434,7 @@
       else if (v.includes('dattebayo') || v.includes('believeit')) cast(shadowClones, 'Shadow clone jutsu! Believe it!');
       else if (v.includes('gomugomu')) cast(gomuGomu, 'Gomu gomu no… grab!');
       else if (v.includes('zawarudo') || v.includes('theworld') || v.includes('konami') || v === 'uuddlrlrba') cast(zaWarudo, 'ZA WARUDO! Time, stop!');
+      else if (v.includes('oyasumi') || v.includes('goodnight')) cast(nap.sleep, 'Oyasumi… Paul dozes off.');
       else if (v.includes('9000')) msg.textContent = 'Try the scouter in chapter 3…';
       else if (['bankai', 'kamehameha', 'rasengan', 'plusultra'].some((w) => v.includes(w))) msg.textContent = 'Wrong manga… but nice try!';
       else msg.textContent = 'Nothing happens… maybe a catchphrase?';
@@ -2323,9 +2485,10 @@
       focusLines.rebuildAll();
       voyage.layout();
       arcade.size && arcade.size();
+      fitPoster();
     }, 180);
   });
-  const relayout = () => { focusLines.rebuildAll(); voyage.layout(); };
+  const relayout = () => { focusLines.rebuildAll(); voyage.layout(); fitPoster(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
   window.addEventListener('load', relayout);
 })();
