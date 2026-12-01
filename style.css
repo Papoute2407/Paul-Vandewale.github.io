@@ -131,7 +131,8 @@ kbd {
 .btn-ink { --bg: var(--ink); --fg: var(--paper); }
 .btn-red { --bg: var(--accent); --fg: #fff; }
 .btn-sm { font-size: 0.98em; padding: 0.6em 0.9em 0.5em; box-shadow: 3px 3px 0 var(--ink); }
-.btn .arr { font-family: var(--f-body); font-size: 0.7em; }
+/* "play" arrow drawn in CSS: the U+25B6 character turns into a colour emoji on phones */
+.btn .arr { flex: none; width: 0.6em; height: 0.7em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .btn svg { flex: none; }
 
 /* ---------- SFX ---------- */

@@ -74,9 +74,37 @@
 
   /* ---------------------------------------------------------
      SOUND (WebAudio, off by default)
+     Anime-style sound design, fully synthesised (no audio file) and kept
+     away from "video game" sounds (no square waves, no chiptune arpeggios):
+     foley (air, paper, cloth, glass, smoke, wood), taiko and timpani, gongs,
+     chimes and mark-tree sparkles, an orchestral ensemble, a jaw harp for
+     the comic springs. Each effect is placed in stereo and sent to a room
+     and/or hall reverb; a compressor and a limiter glue the master and keep
+     stacked effects from clipping.
      --------------------------------------------------------- */
   const sfx = (() => {
     let ac = null;
+    let master = null;
+    let room = null;
+    let hall = null;
+    let noiseBuf = null;
+    let crunch = null;
+    /* stereo reverb impulse: decaying noise that also darkens as it fades */
+    const impulse = (a, secs, pre, pow) => {
+      const len = Math.round(a.sampleRate * secs);
+      const start = Math.round(a.sampleRate * pre);
+      const buf = a.createBuffer(2, start + len, a.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const c = buf.getChannelData(ch);
+        let y = 0;
+        for (let i = 0; i < len; i++) {
+          const k = i / len;
+          y += (0.9 - 0.8 * k) * ((Math.random() * 2 - 1) - y);
+          c[start + i] = y * Math.pow(1 - k, pow);
+        }
+      }
+      return buf;
+    };
     const ctx = () => {
       if (!state.sound) return null;
       try {
@@ -84,63 +112,462 @@
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
           ac = new AC();
+          const limiter = ac.createDynamicsCompressor();
+          limiter.threshold.value = -3;
+          limiter.knee.value = 0;
+          limiter.ratio.value = 20;
+          limiter.attack.value = 0.001;
+          limiter.release.value = 0.12;
+          limiter.connect(ac.destination);
+          const glue = ac.createDynamicsCompressor();
+          glue.threshold.value = -20;
+          glue.knee.value = 8;
+          glue.ratio.value = 4;
+          glue.attack.value = 0.005;
+          glue.release.value = 0.25;
+          glue.connect(limiter);
+          master = ac.createGain();
+          master.gain.value = 1;
+          master.connect(glue);
+          /* two seconds of white noise, shared by every noisy layer */
+          noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+          const n = noiseBuf.getChannelData(0);
+          for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+          room = ac.createConvolver();
+          room.buffer = impulse(ac, 0.7, 0.005, 3);
+          hall = ac.createConvolver();
+          hall.buffer = impulse(ac, 2.8, 0.02, 2.3);
+          const roomWet = ac.createGain();
+          roomWet.gain.value = 0.3;
+          room.connect(roomWet).connect(master);
+          const hallWet = ac.createGain();
+          hallWet.gain.value = 0.34;
+          hall.connect(hallWet).connect(master);
+          /* soft saturation for drums and hits */
+          crunch = new Float32Array(1024);
+          for (let i = 0; i < 1024; i++) crunch[i] = Math.tanh(3 * (i / 511.5 - 1)) / Math.tanh(3);
         }
-        if (ac.state === 'suspended') ac.resume();
+        if (ac.state === 'suspended') { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
       } catch { return null; }
       return ac;
     };
-    const tone = (freq, dur = 0.1, { type = 'sine', delay = 0, slide = 0, vol = 0.16 } = {}) => {
+
+    /* ---- plumbing ---- */
+    /* pan from a screen x position (left speaker … right speaker) */
+    const panX = (x) => (typeof x === 'number' ? clamp((x / window.innerWidth) * 2 - 1, -1, 1) * 0.7 : 0);
+    /* one sound's output: stereo position + reverb sends, unplugged once it is over */
+    const bus = (a, { pan = 0, room: r = 0, hall: h = 0, life = 1 } = {}) => {
+      const g = a.createGain();
+      let tail = g;
+      if (pan && a.createStereoPanner) {
+        tail = a.createStereoPanner();
+        tail.pan.value = clamp(pan, -1, 1);
+        g.connect(tail);
+      }
+      tail.connect(master);
+      [[r, room], [h, hall]].forEach(([amount, verb]) => {
+        if (!amount) return;
+        const send = a.createGain();
+        send.gain.value = amount;
+        tail.connect(send).connect(verb);
+      });
+      setTimeout(() => { try { g.disconnect(); tail.disconnect(); } catch { /* already gone */ } }, (life + 3) * 1000);
+      return g;
+    };
+    const play = (opts, build) => {
       const a = ctx();
       if (!a) return;
-      const t = a.currentTime + delay;
-      const osc = a.createOscillator();
-      const gain = a.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, t);
-      if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
-      gain.gain.setValueAtTime(vol, t);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(gain).connect(a.destination);
-      osc.start(t);
-      osc.stop(t + dur + 0.02);
+      try { build(a, bus(a, opts), a.currentTime + 0.01); } catch { /* never let a sound break the page */ }
     };
-    const noise = (dur = 0.25, { vol = 0.25, from = 800, to = 3000, type = 'bandpass', delay = 0, q = 1 } = {}) => {
-      const a = ctx();
-      if (!a) return;
-      const t = a.currentTime + delay;
-      const len = Math.floor(a.sampleRate * dur);
-      const buf = a.createBuffer(1, len, a.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-      const src = a.createBufferSource();
-      src.buffer = buf;
-      const filter = a.createBiquadFilter();
-      filter.type = type;
-      filter.Q.value = q;
-      filter.frequency.setValueAtTime(from, t);
-      filter.frequency.exponentialRampToValueAtTime(to, t + dur);
-      const gain = a.createGain();
-      gain.gain.setValueAtTime(vol, t);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(filter).connect(gain).connect(a.destination);
-      src.start(t);
-      src.stop(t + dur + 0.02);
+    /* attack → (hold) → exponential decay */
+    const env = (param, t, att, hold, dec, peak) => {
+      param.setValueAtTime(0.0001, t);
+      param.exponentialRampToValueAtTime(peak, t + att);
+      if (hold) param.setValueAtTime(peak, t + att + hold);
+      param.exponentialRampToValueAtTime(0.0001, t + att + hold + dec);
     };
+    const saturate = (a, out) => {
+      const w = a.createWaveShaper();
+      w.curve = crunch;
+      w.connect(out);
+      return w;
+    };
+    /* a stereo panner travelling from one side to the other */
+    const sweep = (a, out, t, from, to, dur) => {
+      if (!a.createStereoPanner) return out;
+      const p = a.createStereoPanner();
+      p.pan.setValueAtTime(from, t);
+      p.pan.linearRampToValueAtTime(to, t + dur);
+      p.connect(out);
+      return p;
+    };
+    const panned = (a, out, pan) => {
+      if (!a.createStereoPanner) return out;
+      const p = a.createStereoPanner();
+      p.pan.value = clamp(pan, -1, 1);
+      p.connect(out);
+      return p;
+    };
+    /* feedback echo (the time-stop clock) */
+    const echo = (a, out, time, feedback, tone) => {
+      const input = a.createGain();
+      const d = a.createDelay(1);
+      d.delayTime.value = time;
+      const fb = a.createGain();
+      fb.gain.value = feedback;
+      const fl = a.createBiquadFilter();
+      fl.type = 'lowpass';
+      fl.frequency.value = tone;
+      input.connect(out);
+      input.connect(d);
+      d.connect(fl);
+      fl.connect(fb).connect(d);
+      fl.connect(out);
+      return input;
+    };
+
+    /* ---- layers ---- */
+    /* oscillator, optional glide and vibrato */
+    const tone = (a, out, t, { f = 440, to = 0, glide = 0, type = 'sine', att = 0.003, hold = 0, dec = 0.15, vol = 0.2, vib = 0, rate = 6 }) => {
+      const end = t + att + hold + dec + 0.05;
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + (glide || att + hold + dec));
+      if (vib) {
+        const lfo = a.createOscillator();
+        const depth = a.createGain();
+        lfo.frequency.value = rate;
+        depth.gain.value = vib;
+        lfo.connect(depth).connect(o.frequency);
+        lfo.start(t);
+        lfo.stop(end);
+      }
+      env(g.gain, t, att, hold, dec, vol);
+      o.connect(g).connect(out);
+      o.start(t);
+      o.stop(end);
+    };
+    /* filtered noise; with `mid` the filter rises to it during the attack, then falls to `to` */
+    const hiss = (a, out, t, { kind = 'bandpass', f = 1000, mid = 0, to = 0, glide = 0, q = 1, att = 0.004, hold = 0, dec = 0.2, vol = 0.3 }) => {
+      const len = att + hold + dec + 0.05;
+      const s = a.createBufferSource();
+      s.buffer = noiseBuf;
+      const fl = a.createBiquadFilter();
+      fl.type = kind;
+      fl.Q.value = q;
+      fl.frequency.setValueAtTime(f, t);
+      if (mid) fl.frequency.exponentialRampToValueAtTime(mid, t + att);
+      if (to) fl.frequency.exponentialRampToValueAtTime(to, t + (glide || len));
+      const g = a.createGain();
+      env(g.gain, t, att, hold, dec, vol);
+      s.connect(fl).connect(g).connect(out);
+      s.start(t, Math.random() * Math.max(0, noiseBuf.duration - len - 0.01));
+      s.stop(t + len);
+      return g;
+    };
+    /* FM bell: bright metallic partials that mellow as they ring */
+    const bell = (a, out, t, { f = 1200, ratio = 3.5, index = 2, dec = 0.6, vol = 0.1 }) => {
+      const car = a.createOscillator();
+      const mod = a.createOscillator();
+      const depth = a.createGain();
+      const g = a.createGain();
+      car.frequency.value = f;
+      mod.frequency.value = f * ratio;
+      depth.gain.setValueAtTime(f * index, t);
+      depth.gain.exponentialRampToValueAtTime(f * 0.05, t + dec);
+      mod.connect(depth).connect(car.frequency);
+      env(g.gain, t, 0.002, 0, dec, vol);
+      car.connect(g).connect(out);
+      [car, mod].forEach((o) => { o.start(t); o.stop(t + dec + 0.05); });
+    };
+    /* struck metal bar (glockenspiel, chimes): partials 1, 2.76, 5.4 */
+    const chime = (a, out, t, f, { dec = 1, vol = 0.08 } = {}) => {
+      [[1, 1], [2.76, 0.32], [5.4, 0.12]].forEach(([m, k]) => tone(a, out, t, { f: f * m, att: 0.001, dec: dec / Math.sqrt(m), vol: vol * k }));
+    };
+    /* mark tree: a run of small chimes, the anime "kira kira" */
+    const markTree = (a, out, t, { n = 12, dur = 0.5, from = 5400, to = 2400, vol = 0.04 } = {}) => {
+      const run = sweep(a, out, t, from > to ? -0.6 : 0.6, from > to ? 0.6 : -0.6, dur);
+      for (let i = 0; i < n; i++) {
+        const k = i / (n - 1);
+        chime(a, run, t + k * dur, from * Math.pow(to / from, k) * rand(0.98, 1.02), { dec: 0.9, vol });
+      }
+    };
+    /* gong / tam-tam: inharmonic partials, the upper ones bloom late */
+    const gong = (a, out, t, { f = 80, dec = 2.5, vol = 0.25 } = {}) => {
+      [[1, 1, 0.005], [1.48, 0.6, 0.03], [2.13, 0.45, 0.06], [2.98, 0.3, 0.09], [4.1, 0.2, 0.12]].forEach(([m, k, att]) => {
+        tone(a, out, t, { f: f * m, att, dec: dec / (0.6 + m * 0.3), vol: vol * k, vib: f * m * 0.004, rate: 3 + m });
+      });
+      hiss(a, out, t, { f: 1200, q: 0.6, att: 0.08, dec: dec * 0.5, vol: vol * 0.25 });
+    };
+    /* taiko / timpani: pitched thump, shell, skin slap */
+    const taiko = (a, out, t, { f = 80, vol = 0.6, dec = 0.7 } = {}) => {
+      tone(a, saturate(a, out), t, { f: f * 1.8, to: f, glide: 0.04, att: 0.002, dec, vol });
+      tone(a, out, t, { f: f * 2.4, to: f * 1.5, glide: 0.05, type: 'triangle', att: 0.002, dec: 0.14, vol: vol * 0.3 });
+      hiss(a, out, t, { kind: 'lowpass', f: 1400, to: 300, att: 0.001, dec: 0.06, vol: vol * 0.5 });
+    };
+    const cymbal = (a, out, t, { dec = 1.4, vol = 0.16 } = {}) => {
+      hiss(a, out, t, { kind: 'highpass', f: 5500, att: 0.002, dec, vol });
+      hiss(a, out, t, { f: 9000, q: 1.5, att: 0.002, dec: dec * 0.6, vol: vol * 0.6 });
+      bell(a, out, t, { f: 3700, ratio: 1.48, index: 6, dec: dec * 0.7, vol: vol * 0.25 });
+    };
+    /* orchestral ensemble (strings / brass): four detuned voices per note,
+       warm filter that can open like a brass attack, light vibrato */
+    const ensemble = (a, out, t, freqs, { att = 0.03, hold = 0.2, dec = 0.6, vol = 0.05, cut = 2000, open = 0 } = {}) => {
+      const fl = a.createBiquadFilter();
+      fl.type = 'lowpass';
+      fl.Q.value = 0.7;
+      if (open) {
+        fl.frequency.setValueAtTime(cut * 0.3, t);
+        fl.frequency.exponentialRampToValueAtTime(cut, t + open);
+      } else fl.frequency.value = cut;
+      fl.connect(out);
+      freqs.forEach((f) => [-12, -4, 4, 12].forEach((c) => {
+        tone(a, fl, t, { f: f * Math.pow(2, c / 1200), type: 'sawtooth', att, hold, dec, vol: vol / 2, vib: f * 0.004, rate: rand(4.5, 6) });
+      }));
+    };
+    /* jaw harp: a buzzing tone through a wobbling resonance ("boyoyoing") */
+    const twang = (a, out, t, { f = 110, from = 400, to = 1800, dur = 0.6, rate = 10, vol = 0.8 } = {}) => {
+      const o = a.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      const fl = a.createBiquadFilter();
+      fl.type = 'bandpass';
+      fl.Q.value = 9;
+      fl.frequency.setValueAtTime(from, t);
+      fl.frequency.exponentialRampToValueAtTime(to, t + dur * 0.7);
+      const lfo = a.createOscillator();
+      const depth = a.createGain();
+      lfo.frequency.value = rate;
+      depth.gain.value = from * 0.6;
+      lfo.connect(depth).connect(fl.frequency);
+      const g = a.createGain();
+      env(g.gain, t, 0.005, 0, dur, vol);
+      o.connect(fl).connect(g).connect(out);
+      [o, lfo].forEach((x) => { x.start(t); x.stop(t + dur + 0.05); });
+    };
+    /* resonant wooden / clock click */
+    const knock = (a, out, t, f, { q = 8, vol = 0.6, dec = 0.03 } = {}) => hiss(a, out, t, { f, q, att: 0.001, dec, vol });
+    /* paper flutter that slows down (a page turning) */
+    const flutter = (a, out, t, dur, vol) => {
+      const am = a.createGain();
+      am.gain.value = 0.55;
+      const lfo = a.createOscillator();
+      const depth = a.createGain();
+      lfo.type = 'square';
+      lfo.frequency.setValueAtTime(34, t);
+      lfo.frequency.exponentialRampToValueAtTime(11, t + dur);
+      depth.gain.value = 0.45;
+      lfo.connect(depth).connect(am.gain);
+      am.connect(out);
+      lfo.start(t);
+      lfo.stop(t + dur + 0.08);
+      hiss(a, am, t, { f: 2600, q: 0.9, att: 0.03, dec: dur - 0.03, vol });
+    };
+
     return {
-      blip: () => tone(660, 0.05, { type: 'triangle', vol: 0.08 }),
-      type: () => tone(rand(820, 980), 0.025, { type: 'square', vol: 0.025 }),
-      pop: () => tone(520, 0.12, { slide: 500, vol: 0.12 }),
-      whoosh: () => noise(0.24, { from: 500, to: 3800, vol: 0.2, q: 0.8 }),
-      page: () => noise(0.35, { from: 3000, to: 700, vol: 0.16, q: 0.6 }),
-      impact: () => { tone(150, 0.3, { slide: -110, vol: 0.38 }); noise(0.18, { from: 2200, to: 200, type: 'lowpass', vol: 0.3 }); },
-      poof: () => noise(0.5, { from: 1800, to: 120, type: 'lowpass', vol: 0.38 }),
-      coin: () => { tone(988, 0.08, { type: 'square', vol: 0.06 }); tone(1319, 0.22, { type: 'square', vol: 0.06, delay: 0.08 }); },
-      scan: () => { for (let i = 0; i < 4; i++) tone(1400, 0.04, { type: 'square', vol: 0.045, delay: i * 0.09 }); },
-      stretch: () => tone(160, 0.6, { type: 'sawtooth', slide: 520, vol: 0.1 }),
-      crack: () => { noise(0.3, { from: 4200, to: 600, type: 'highpass', vol: 0.36 }); tone(90, 0.3, { slide: -40, vol: 0.3 }); },
-      zap: () => { noise(0.12, { from: 6000, to: 1500, type: 'highpass', vol: 0.18 }); },
-      tick: () => { tone(2200, 0.025, { type: 'square', vol: 0.05 }); tone(1500, 0.03, { type: 'square', vol: 0.04, delay: 0.5 }); },
-      fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, { type: 'square', vol: 0.06, delay: i * 0.11 })),
+      /* UI: a soft wooden tap */
+      blip: () => play({ room: 0.15, life: 0.4 }, (a, o, t) => {
+        knock(a, o, t, 1800, { q: 5, vol: 4, dec: 0.04 });
+        tone(a, o, t, { f: 700, att: 0.001, dec: 0.06, vol: 0.15 });
+      }),
+      /* mechanical key (terminal) */
+      type: () => play({ pan: rand(-0.15, 0.15), life: 0.1 }, (a, o, t) => {
+        hiss(a, o, t, { f: rand(2800, 4600), q: 2.5, att: 0.001, dec: 0.018, vol: 0.32 });
+        tone(a, o, t, { f: rand(170, 210), to: 120, att: 0.001, dec: 0.03, vol: 0.06 });
+      }),
+      /* speech bubble writing: a faint pen tick */
+      talk: () => play({ life: 0.1 }, (a, o, t) => {
+        hiss(a, o, t, { f: rand(3200, 4800), q: 3, att: 0.001, dec: 0.012, vol: 0.5 });
+      }),
+      /* "pon!": a mouth / cork pop */
+      pop: (x) => play({ pan: panX(x), room: 0.2, life: 0.4 }, (a, o, t) => {
+        hiss(a, o, t, { f: 350, to: 1500, glide: 0.04, q: 12, att: 0.001, dec: 0.07, vol: 18 });
+        hiss(a, o, t, { kind: 'lowpass', f: 600, att: 0.001, dec: 0.03, vol: 0.8 });
+      }),
+      /* punch "BAKI!": cloth swish, thud, crack */
+      hit: (x) => play({ pan: panX(x), room: 0.3, hall: 0.12, life: 0.8 }, (a, o, t) => {
+        hiss(a, o, t, { f: 1200, to: 4500, q: 1.5, att: 0.05, dec: 0.02, vol: 0.22 });
+        const h = t + 0.06;
+        tone(a, saturate(a, o), h, { f: 210, to: 50, glide: 0.12, att: 0.002, dec: 0.28, vol: 0.7 });
+        hiss(a, o, h, { kind: 'highpass', f: 2500, att: 0.001, dec: 0.05, vol: 0.4 });
+        hiss(a, o, h, { kind: 'lowpass', f: 3500, to: 300, att: 0.001, dec: 0.16, vol: 0.45 });
+      }),
+      /* "shuuun": air crossing the screen; soft = quieter, for hovers */
+      whoosh: (soft = false) => play({ room: 0.1, hall: soft ? 0 : 0.15, life: 0.8 }, (a, o, t) => {
+        const dur = soft ? 0.26 : 0.5;
+        const out = sweep(a, o, t, -0.8, 0.8, dur);
+        hiss(a, out, t, { f: 300, mid: 3500, to: 600, q: 2, att: dur * 0.45, dec: dur * 0.55, vol: soft ? 0.16 : 0.5 });
+        hiss(a, out, t, { kind: 'highpass', f: 3000, to: 7000, att: dur * 0.5, dec: dur * 0.4, vol: soft ? 0.03 : 0.1 });
+      }),
+      /* very fast "shu!": hand seals, the rubber arm yanking */
+      shun: () => play({ room: 0.15, life: 0.5 }, (a, o, t) => {
+        const out = sweep(a, o, t, 0.6, -0.6, 0.14);
+        hiss(a, out, t, { f: 7000, to: 1200, q: 3, att: 0.006, dec: 0.13, vol: 2.5 });
+        hiss(a, out, t, { f: 2500, to: 800, att: 0.006, dec: 0.12, vol: 0.35 });
+      }),
+      /* page turn: paper flutter, a gust, and the page landing */
+      page: () => play({ room: 0.15, life: 0.9 }, (a, o, t) => {
+        const out = sweep(a, o, t, 0.6, -0.6, 0.32);
+        flutter(a, out, t, 0.3, 0.5);
+        hiss(a, out, t, { f: 500, mid: 2500, to: 800, q: 1.2, att: 0.15, dec: 0.2, vol: 0.18 });
+        hiss(a, out, t + 0.26, { kind: 'lowpass', f: 700, att: 0.004, dec: 0.1, vol: 0.4 });
+        tone(a, out, t + 0.26, { f: 140, to: 70, att: 0.003, dec: 0.09, vol: 0.2 });
+      }),
+      /* "DOOON": taiko, gong, cymbal crash */
+      impact: () => play({ room: 0.2, hall: 0.45, life: 2.5 }, (a, o, t) => {
+        taiko(a, o, t, { f: 65, vol: 0.75, dec: 0.9 });
+        gong(a, o, t, { f: 70, dec: 2.2, vol: 0.2 });
+        cymbal(a, o, t, { dec: 1.3, vol: 0.12 });
+        hiss(a, o, t, { kind: 'lowpass', f: 4000, to: 300, att: 0.001, dec: 0.2, vol: 0.4 });
+      }),
+      /* a single taiko hit */
+      drum: () => play({ room: 0.2, hall: 0.25, life: 1.2 }, (a, o, t) => taiko(a, o, t, { f: 85, vol: 0.6, dec: 0.6 })),
+      /* "BOFUN!": a big smoke cloud */
+      poof: () => play({ room: 0.2, hall: 0.35, life: 1.6 }, (a, o, t) => {
+        hiss(a, o, t, { kind: 'lowpass', f: 3200, to: 150, glide: 0.6, att: 0.01, dec: 0.75, vol: 0.7 });
+        hiss(a, o, t, { f: 650, q: 0.7, att: 0.02, dec: 0.45, vol: 0.3 });
+        taiko(a, o, t, { f: 58, vol: 0.4, dec: 0.45 });
+      }),
+      /* "bon bon bon": one smoke puff per shadow clone, left to right */
+      clones: (n = 5) => play({ room: 0.2, hall: 0.25, life: 1.6 }, (a, o, t) => {
+        for (let i = 0; i < n; i++) {
+          const at = t + 0.06 + i * 0.11;
+          const out = panned(a, o, n > 1 ? -0.8 + (1.6 * i) / (n - 1) : 0);
+          hiss(a, out, at, { kind: 'lowpass', f: 2600, to: 250, att: 0.004, dec: 0.28, vol: 0.55 });
+          taiko(a, out, at, { f: 120, vol: 0.22, dec: 0.15 });
+        }
+      }),
+      /* new feat, "kira-rin!": a mark-tree run, then two chimes */
+      coin: () => play({ room: 0.15, hall: 0.35, life: 2 }, (a, o, t) => {
+        markTree(a, o, t, { from: 5200, to: 2600, n: 12, dur: 0.4, vol: 0.035 });
+        chime(a, o, t + 0.42, 1318.5, { dec: 1.5, vol: 0.1 });
+        chime(a, o, t + 0.42, 1975.5, { dec: 1.3, vol: 0.06 });
+      }),
+      /* scouter: the device's electronic "pipipi", then the reading */
+      scan: () => play({ room: 0.15, life: 1.2 }, (a, o, t) => {
+        for (let i = 0; i < 8; i++) bell(a, o, t + i * 0.06, { f: i % 2 ? 1800 : 2400, ratio: 2, index: 0.3, dec: 0.05, vol: 0.09 });
+        tone(a, o, t + 0.5, { f: 600, to: 2800, glide: 0.45, att: 0.01, dec: 0.45, vol: 0.06, vib: 120, rate: 25 });
+      }),
+      /* rubber arm: a jaw-harp "boyoyoing" stretching upwards */
+      stretch: () => play({ room: 0.2, life: 1.3 }, (a, o, t) => {
+        twang(a, o, t, { f: 98, from: 300, to: 2200, dur: 0.85, rate: 11, vol: 1.4 });
+        hiss(a, o, t, { f: 900, to: 2500, q: 6, att: 0.05, dec: 0.6, vol: 0.25 });
+      }),
+      /* glass shattering over a deep drum and gong */
+      crack: () => play({ room: 0.2, hall: 0.45, life: 2.5 }, (a, o, t) => {
+        for (let i = 0; i < 10; i++) hiss(a, o, t + rand(0, 0.1), { f: rand(3000, 8000), q: 25, att: 0.001, dec: rand(0.08, 0.25), vol: 0.9 });
+        hiss(a, o, t, { kind: 'highpass', f: 3000, to: 900, att: 0.001, dec: 0.4, vol: 0.45 });
+        hiss(a, o, t, { f: 6500, q: 4, att: 0.001, dec: 0.06, vol: 0.35 });
+        taiko(a, o, t, { f: 55, vol: 0.6, dec: 1 });
+        gong(a, o, t, { f: 62, dec: 2, vol: 0.15 });
+      }),
+      /* lightning; soft = the cover's ambient bolts, loud = with thunder */
+      zap: (soft = false) => play({ room: 0.15, hall: soft ? 0 : 0.3, life: soft ? 0.5 : 1.8 }, (a, o, t) => {
+        const k = soft ? 0.3 : 1;
+        const gate = a.createGain();
+        gate.gain.value = 0.5;
+        const lfo = a.createOscillator();
+        const depth = a.createGain();
+        lfo.type = 'square';
+        lfo.frequency.value = 60;
+        depth.gain.value = 0.5;
+        lfo.connect(depth).connect(gate.gain);
+        gate.connect(o);
+        lfo.start(t);
+        lfo.stop(t + 0.3);
+        hiss(a, gate, t, { kind: 'highpass', f: 2000, att: 0.002, dec: 0.2, vol: 0.45 * k });
+        for (let i = 0; i < 3; i++) hiss(a, o, t + rand(0.02, 0.15), { kind: 'highpass', f: 6000, att: 0.001, dec: 0.01, vol: 0.25 * k });
+        if (!soft) hiss(a, o, t + 0.05, { kind: 'lowpass', f: 500, to: 70, att: 0.06, dec: 1.1, vol: 0.5 });
+      }),
+      /* time-stop clock: tick … tock, with an echo */
+      tick: () => play({ hall: 0.35, life: 2 }, (a, o, t) => {
+        const e = echo(a, o, 0.16, 0.42, 2800);
+        knock(a, e, t, 2800, { q: 10, vol: 3.5, dec: 0.025 });
+        knock(a, e, t, 1200, { q: 4, vol: 0.8, dec: 0.03 });
+        knock(a, e, t + 0.5, 2000, { q: 10, vol: 3.2, dec: 0.03 });
+        knock(a, e, t + 0.5, 900, { q: 4, vol: 0.8, dec: 0.03 });
+      }),
+      /* every feat: timpani roll, brass chord, crash, a rising sparkle */
+      fanfare: () => play({ room: 0.2, hall: 0.45, life: 3 }, (a, o, t) => {
+        for (let i = 0; i < 6; i++) taiko(a, o, t + i * 0.055, { f: 95, vol: 0.1 + i * 0.05, dec: 0.18 });
+        const c = t + 0.33;
+        taiko(a, o, c, { f: 70, vol: 0.65, dec: 1 });
+        ensemble(a, o, c, [261.6, 329.6, 392, 523.25], { att: 0.03, hold: 0.7, dec: 0.8, vol: 0.05, cut: 2600, open: 0.08 });
+        cymbal(a, o, c, { dec: 1.8, vol: 0.16 });
+        markTree(a, o, c + 0.1, { from: 2400, to: 5600, n: 12, dur: 0.5, vol: 0.03 });
+      }),
+      /* ink splash: splat, drum, droplets */
+      splat: (x) => play({ pan: panX(x), room: 0.2, hall: 0.2, life: 1.2 }, (a, o, t) => {
+        hiss(a, o, t, { kind: 'lowpass', f: 2000, to: 200, att: 0.003, dec: 0.3, vol: 0.65 });
+        tone(a, o, t, { f: 340, to: 70, att: 0.002, dec: 0.14, vol: 0.4 });
+        taiko(a, o, t, { f: 100, vol: 0.35, dec: 0.4 });
+        for (let i = 0; i < 5; i++) {
+          const f = rand(500, 900);
+          tone(a, o, t + rand(0.08, 0.3), { f, to: f * 2.2, glide: 0.025, att: 0.001, dec: 0.03, vol: 0.06 });
+        }
+      }),
+      /* eyecatch jingle: glockenspiel motif, plucked bass, sparkle */
+      sting: () => play({ room: 0.15, hall: 0.35, life: 2.2 }, (a, o, t) => {
+        [[783.99, 0], [1046.5, 0.1], [1318.5, 0.2], [1568, 0.3]].forEach(([f, at]) => chime(a, o, t + at, f, { dec: 0.8, vol: 0.09 }));
+        const c = t + 0.42;
+        [1046.5, 1318.5, 1568, 2093].forEach((f) => chime(a, o, c, f, { dec: 1.4, vol: 0.055 }));
+        tone(a, o, t, { f: 130.8, att: 0.002, dec: 0.2, vol: 0.3 });
+        tone(a, o, c, { f: 130.8, att: 0.002, dec: 0.5, vol: 0.35 });
+        markTree(a, o, c + 0.05, { from: 5600, to: 2600, n: 10, dur: 0.4, vol: 0.025 });
+        cymbal(a, o, c, { dec: 1.2, vol: 0.08 });
+      }),
+      /* ZA WARUDO: a reversed cymbal swells… then the world stops on a gong */
+      timeStop: () => play({ room: 0.1, hall: 0.6, life: 3.5 }, (a, o, t) => {
+        hiss(a, o, t, { kind: 'lowpass', f: 200, to: 6000, glide: 0.45, att: 0.45, dec: 0.03, vol: 0.4 });
+        const b = t + 0.47;
+        taiko(a, o, b, { f: 48, vol: 0.8, dec: 1.6 });
+        gong(a, o, b, { f: 55, dec: 3, vol: 0.3 });
+        cymbal(a, o, b, { dec: 2, vol: 0.12 });
+        hiss(a, o, b, { kind: 'lowpass', f: 800, to: 60, glide: 1.5, att: 0.01, dec: 1.6, vol: 0.35 });
+      }),
+      /* …and time starts again */
+      timeResume: () => play({ room: 0.1, hall: 0.5, life: 2.5 }, (a, o, t) => {
+        hiss(a, o, t, { kind: 'lowpass', f: 150, to: 5000, glide: 0.5, att: 0.5, dec: 0.05, vol: 0.45 });
+        const b = t + 0.52;
+        cymbal(a, o, b, { dec: 1.2, vol: 0.14 });
+        gong(a, o, b, { f: 110, dec: 1.5, vol: 0.15 });
+        hiss(a, sweep(a, o, b, -0.7, 0.7, 0.4), b, { f: 400, mid: 3000, to: 700, q: 1.5, att: 0.15, dec: 0.3, vol: 0.4 });
+      }),
+      /* startled "!?": a metallic "pikiin" and a quick upward swish */
+      surprise: () => play({ room: 0.15, hall: 0.3, life: 1.5 }, (a, o, t) => {
+        hiss(a, o, t, { kind: 'highpass', f: 1500, to: 6000, att: 0.06, dec: 0.05, vol: 0.3 });
+        bell(a, o, t + 0.05, { f: 2400, ratio: 1.41, index: 2.5, dec: 1, vol: 0.12 });
+        chime(a, o, t + 0.05, 3200, { dec: 0.8, vol: 0.05 });
+      }),
+      /* glasses gleam "kiran": a rising mark tree and a ringing "kiin" */
+      shing: () => play({ room: 0.1, hall: 0.35, life: 2 }, (a, o, t) => {
+        markTree(a, o, t, { from: 2600, to: 6000, n: 10, dur: 0.3, vol: 0.03 });
+        hiss(a, o, t + 0.28, { kind: 'highpass', f: 9000, to: 4000, att: 0.003, dec: 0.12, vol: 0.25 });
+        bell(a, o, t + 0.28, { f: 3150, ratio: 1.414, index: 3, dec: 1.5, vol: 0.1 });
+      }),
+      /* a wave crashing: "zazaan" */
+      wave: () => play({ room: 0.1, hall: 0.3, life: 2 }, (a, o, t) => {
+        const out = sweep(a, o, t, -0.5, 0.5, 1.2);
+        hiss(a, out, t, { kind: 'lowpass', f: 300, mid: 1800, to: 350, att: 0.35, dec: 0.9, vol: 0.5 });
+        hiss(a, out, t + 0.25, { kind: 'highpass', f: 3500, att: 0.1, dec: 0.8, vol: 0.12 });
+      }),
+      /* comic spring "boing" (jaw harp) */
+      boing: () => play({ room: 0.15, life: 0.8 }, (a, o, t) => {
+        twang(a, o, t, { f: 130, from: 500, to: 1400, dur: 0.38, rate: 16, vol: 2 });
+      }),
+      /* "dun dun DUUUN": low brass and strings over timpani */
+      dramatic: () => play({ room: 0.15, hall: 0.45, life: 3.5 }, (a, o, t) => {
+        [0, 0.26].forEach((at) => {
+          ensemble(a, o, t + at, [146.8, 174.6, 220], { att: 0.012, hold: 0.08, dec: 0.15, vol: 0.06, cut: 2200, open: 0.04 });
+          taiko(a, o, t + at, { f: 75, vol: 0.45, dec: 0.3 });
+        });
+        ensemble(a, o, t + 0.55, [138.6, 164.8, 207.7], { att: 0.015, hold: 0.6, dec: 1, vol: 0.065, cut: 2000, open: 0.05 });
+        taiko(a, o, t + 0.55, { f: 60, vol: 0.7, dec: 1.2 });
+        gong(a, o, t + 0.55, { f: 65, dec: 2.5, vol: 0.18 });
+        cymbal(a, o, t + 0.55, { dec: 1.6, vol: 0.12 });
+      }),
     };
   })();
 
@@ -297,7 +724,7 @@
     state.sound = !state.sound;
     persist();
     applySound();
-    if (state.sound) { sfx.pop(); unlock('audio'); }
+    if (state.sound) { sfx.shing(); unlock('audio'); }
   });
 
   /* ---------------------------------------------------------
@@ -690,6 +1117,7 @@
     async zoom(from, to) {
       restart(fxSpeed, 'on');
       sfx.whoosh();
+      setTimeout(() => sfx.drum(), 420);
       from.classList.remove('enter');
       from.classList.add('leaving', 'zoom-out');
       to.classList.add('active', 'zoom-in');
@@ -707,7 +1135,7 @@
       $('#splash-jp').textContent = to.dataset.jp || '';
       splash.classList.remove('out');
       restart(splash, 'in');
-      sfx.whoosh();
+      sfx.splat(opts.x);
       await wait(460);
       finishFrom(from);
       to.classList.add('active');
@@ -722,7 +1150,7 @@
       $('#ec-ch').textContent = `${to.dataset.jp || ''} · ${(to.dataset.en || '').toUpperCase()}`;
       restart(eyecatch, 'on');
       sfx.whoosh();
-      setTimeout(() => sfx.impact(), 320);
+      setTimeout(() => sfx.sting(), 320);
       await wait(700);
       finishFrom(from);
       to.classList.add('active');
@@ -798,7 +1226,7 @@
   });
 
   /* menu */
-  $('#btn-menu').addEventListener('click', () => { openDialog(menuDlg); sfx.whoosh(); });
+  $('#btn-menu').addEventListener('click', () => { openDialog(menuDlg); sfx.whoosh(true); });
   $('#menu-close').addEventListener('click', () => closeDialog(menuDlg));
 
   /* hint */
@@ -1069,7 +1497,7 @@
     lastClickSfx = now;
     ink.splat(e.clientX, e.clientY);
     popSfx(e.clientX, e.clientY - 20, pick(CLICK_SFX), { size: rand(1.2, 1.9) });
-    sfx.pop();
+    sfx.hit(e.clientX);
   });
 
   /* ---------------------------------------------------------
@@ -1112,7 +1540,7 @@
       timer = setInterval(() => {
         n++;
         out.textContent = full.slice(0, n);
-        if (n % 2 === 0 && full[n - 1] !== ' ') sfx.type();
+        if (n % 2 === 0 && full[n - 1] !== ' ') sfx.talk();
         if (n >= full.length) finish();
       }, 26);
     };
@@ -1177,7 +1605,7 @@
     const svg = $('#bolts');
     if (!svg || reduceMotion) return { strike() {} };
     const paths = $$('path', svg);
-    const strike = () => {
+    const strike = (loud = false) => {
       const left = Math.random() < 0.5;
       let x = left ? rand(20, 90) : rand(230, 300);
       let y = rand(10, 60);
@@ -1189,7 +1617,7 @@
       }
       paths.forEach((p) => p.setAttribute('d', d));
       restart(svg, 'flash');
-      sfx.zap();
+      sfx.zap(!loud);
     };
     setInterval(() => { if (!frozen && isLive(svg) && !document.hidden && Math.random() < 0.7) strike(); }, 2300);
     return { strike };
@@ -1199,7 +1627,7 @@
     'Hey! Nice to meet you!',
     'Ouch! I’m a developer, not a punching bag!',
     'Power level rising! Chapter 3 has a scouter…',
-    'It works on my machine™!',
+    'It works on my machine™︎!',
     'Gomu gomu no… wait, wrong manga.',
     'Psst… whisper “dattebayo” in the 目次 menu.',
     'git commit -m "got poked again"',
@@ -1230,8 +1658,10 @@
       restart(heroBtn, 'hit');
       impactFrame();
       aura.power();
-      bolts.strike();
+      bolts.strike(true);
       sfx.impact();
+      const faceSfx = { shock: sfx.surprise, gleam: sfx.shing, happy: sfx.boing }[heroArt.getAttribute('data-x')];
+      if (faceSfx) setTimeout(faceSfx, 140);
       const r = heroBtn.getBoundingClientRect();
       const x = e.clientX || r.left + r.width / 2;
       const y = e.clientY || r.top + r.height * 0.4;
@@ -1307,7 +1737,7 @@
     });
   });
   $('#fv-close').addEventListener('click', () => closeDialog(fview));
-  if (finePointer) $$('.mission').forEach((m) => m.addEventListener('mouseenter', () => sfx.whoosh()));
+  if (finePointer) $$('.mission').forEach((m) => m.addEventListener('mouseenter', () => sfx.whoosh(true)));
 
   const arcade = (() => {
     const canvas = $('canvas.breakout');
@@ -1547,6 +1977,7 @@
         out.textContent = 'Wait… it keeps rising?!';
         await roll(total, 4200, 1300);
         out.textContent = 'Power level 4,200?! That’s impossible…';
+        sfx.dramatic();
         btn.textContent = 'One more scan';
       } else if (scans === 3) {
         out.textContent = 'The numbers are going crazy…';
@@ -1643,7 +2074,7 @@
       seals.forEach((s) => s.classList.remove('done', 'active'));
       for (const s of seals) {
         s.classList.add('active');
-        sfx.whoosh();
+        sfx.shun();
         const r = $('.seal', s).getBoundingClientRect();
         popSfx(r.right + 8, r.top + 4, 'シュッ', { size: 1.1, rot: -10 });
         await wait(fast ? 80 : 380);
@@ -1659,6 +2090,7 @@
       stagePnl.classList.add('slam');
       const sr = stagePnl.getBoundingClientRect();
       popSfx(sr.left + sr.width / 2, sr.top + sr.height * 0.82, 'バン!', { size: 2.2, rot: -6 });
+      sfx.hit(sr.left + sr.width / 2);
       ink.splat(sr.left + sr.width / 2, sr.top + sr.height * 0.82, 22);
       await wait(fast ? 50 : 520);
       stagePnl.classList.add('poof');
@@ -1774,7 +2206,7 @@
       };
       raf = requestAnimationFrame(stepFn);
     };
-    items.forEach((it, i) => $('.isle', it).addEventListener('click', () => { sfx.whoosh(); sailTo(i); }));
+    items.forEach((it, i) => $('.isle', it).addEventListener('click', () => { sfx.wave(); sailTo(i); }));
     return {
       layout,
       enter() {
@@ -1814,7 +2246,7 @@
     layer.textContent = '';
     const small = window.innerWidth < 700;
     const n = small ? 4 : 7;
-    sfx.poof();
+    sfx.clones(n);
     for (let i = 0; i < n; i++) {
       const c = document.createElement('div');
       c.className = 'clone';
@@ -2182,7 +2614,7 @@
           burstPt = { ...grip };
           popSfx(grip.x + 40, grip.y - 78, 'ガシッ!!', { size: 2.4, red: true, rot: -10 });
           ink.splat(grip.x, grip.y, 10);
-          sfx.impact();
+          sfx.hit(grip.x);
           shakeAt = t;
         }
         const k = t - T_GRAB;
@@ -2209,7 +2641,7 @@
           rollYank = hat.roll;
           txt1.classList.remove('show');
           showTxt(txt2, grip.x - 240, grip.y + 40);
-          sfx.whoosh();
+          sfx.shun();
         }
         const q = clamp((t - T_YANK) / D_YANK, 0, 1);
         const e = easeInBack(q, 1.7);
@@ -2224,7 +2656,7 @@
       if (!frozen) hat.spin += spinV * step;
 
       /* timed touches */
-      once('fuwa1', t > 650, () => { popSfx(hat.x + 24 * hat.s, hat.y - 40 * hat.s - 20, 'フワッ', { size: 1.25, rot: -8 }); sfx.whoosh(); });
+      once('fuwa1', t > 650, () => { popSfx(hat.x + 24 * hat.s, hat.y - 40 * hat.s - 20, 'フワッ', { size: 1.25, rot: -8 }); sfx.whoosh(true); });
       once('fuwa2', t > 1650, () => popSfx(hat.x + 50 * hat.s, hat.y - 50 * hat.s, 'フワ…', { size: 1.6, rot: 6 }));
       once('spot', t > 2150 && onCover, () => {
         face('shock');
@@ -2287,7 +2719,7 @@
     za.classList.add('on');
     const bubble = $('#za-bubble');
     if (!reduceMotion && bubble) restart(bubble, 'burst');
-    sfx.impact();
+    sfx.timeStop();
     await wait(reduceMotion ? 0 : 520);
     root.classList.add('time-stop');
     frozen = true;
@@ -2300,7 +2732,7 @@
     za.classList.add('end');
     await wait(reduceMotion ? 200 : 700);
     if (!reduceMotion && bubble) restart(bubble, 'burst');
-    sfx.whoosh();
+    sfx.timeResume();
     await wait(reduceMotion ? 0 : 520);
     root.classList.remove('time-stop');
     frozen = false;
@@ -2365,6 +2797,7 @@
       art.setAttribute('data-x', 'shock');
       layer.classList.add('wake');
       sfx.pop();
+      sfx.surprise();
       setTimeout(() => {
         layer.classList.add('out');
         setTimeout(() => {
